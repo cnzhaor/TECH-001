@@ -1,0 +1,425 @@
+{
+  "retrievedAt": "2026-11-28T15:00:53+00:00",
+  "reasoning": {
+    "httpStatus": 200,
+    "models": [
+      {
+        "id": "GPT-Image-2",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2-官渠",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare-4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare-全参",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare-原生4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst-4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst-全参",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst-原生4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Flare",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Flare-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Sunburst",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Sunburst-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Grok-Image-2",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-2",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-2-Lite",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-2.1",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-Pro",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Seedream-5.0-Pro",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Seedream-5.5",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "claude-fable-5-1",
+        "type": "model"
+      },
+      {
+        "id": "claude-fable-5-2",
+        "type": "model"
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "type": "model"
+      },
+      {
+        "id": "claude-opus-5-5",
+        "type": "model"
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "type": "model"
+      },
+      {
+        "id": "codex-auto-review",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-5.6-sol",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6-astra",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6.1-sol",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6.2-astra",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6.2-sol",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      }
+    ]
+  },
+  "image": {
+    "httpStatus": 200,
+    "models": [
+      {
+        "id": "GPT-Image-2",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2-官渠",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare-4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare-全参",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Flare-原生4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst-4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst-全参",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.5-Sunburst-原生4K",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Flare",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Flare-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Sunburst",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "GPT-Image-2.6-Sunburst-Exact",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Grok-Image-2",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-2",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-2-Lite",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-2.1",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Nano-Banana-Pro",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Seedream-5.0-Pro",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "Seedream-5.5",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "claude-fable-5-1",
+        "type": "model"
+      },
+      {
+        "id": "claude-fable-5-2",
+        "type": "model"
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "type": "model"
+      },
+      {
+        "id": "claude-opus-5-5",
+        "type": "model"
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "type": "model"
+      },
+      {
+        "id": "codex-auto-review",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-5.6-sol",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6-astra",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6.1-sol",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6.2-astra",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      },
+      {
+        "id": "gpt-6.2-sol",
+        "object": "model",
+        "owned_by": "openai",
+        "type": "model"
+      }
+    ]
+  }
+}

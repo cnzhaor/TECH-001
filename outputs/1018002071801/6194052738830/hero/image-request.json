@@ -1,0 +1,11 @@
+{
+  "state": "unconfirmed",
+  "model": "GPT-Image-2.6-Flare",
+  "mode": "edits-json",
+  "fingerprint": "95225aca9d0a6617c5f67fdabb2469c30cc17c5631cac09015f6aff95e0dad6d",
+  "path": "images/edits",
+  "httpStatus": 503,
+  "requestId": "f3411642-9e6c-4821-90c3-b38cc46807a4",
+  "elapsedMs": 1502,
+  "error": "http_error"
+}

@@ -1,0 +1,11 @@
+{
+  "state": "unconfirmed",
+  "model": "GPT-Image-2",
+  "mode": "edits-multipart",
+  "fingerprint": "0e31182d47978775b4bc7444c0033f1d1f6cf002fbc3f7d14ab987551c5f34c3",
+  "path": "images/edits",
+  "httpStatus": 503,
+  "requestId": "b422e0f4-fc69-43c5-b26c-592e0497eaad",
+  "elapsedMs": 1490,
+  "error": "http_error"
+}

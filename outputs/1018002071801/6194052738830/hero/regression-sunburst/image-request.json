@@ -1,0 +1,11 @@
+{
+  "state": "unconfirmed",
+  "model": "GPT-Image-2.6-Sunburst",
+  "mode": "edits-json",
+  "fingerprint": "2a88356a08c9e04dce41a2d23e6f4b7faf233bade7db391c487d7b3f6f9f1260",
+  "path": "images/edits",
+  "httpStatus": 503,
+  "requestId": "4c3b27ae-a393-443b-b6fa-f5eb35c085c0",
+  "elapsedMs": 4301,
+  "error": "http_error"
+}

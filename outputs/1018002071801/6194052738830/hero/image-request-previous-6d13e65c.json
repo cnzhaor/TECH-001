@@ -1,0 +1,12 @@
+{
+  "state": "rejected",
+  "model": "GPT-Image-2",
+  "mode": "edits-async",
+  "fingerprint": "fd5b3be3fd2614d6a19f7ef3a703adfc03de8c45d955d428dcbcea41e0856fc9",
+  "path": "images/edits/async",
+  "httpStatus": 400,
+  "requestId": "caeb3f4e-ad11-4fef-a2c7-855f68723e09",
+  "elapsedMs": 3062,
+  "type": "api_error",
+  "error": "http_error"
+}

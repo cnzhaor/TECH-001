@@ -23,3 +23,22 @@ python3.12 -m venv .venv
 输出在 `data/collected/`。原始文件按字节归档，`product.json` 保存商品、选定规格、包装参数和原始文件索引，`manifest.json` 记录素材来源、适用范围、下载状态、尺寸、哈希和本地路径。共享图片需要在下游确认是否适配所选 SKU。清单中的 width 和 height 单位为像素。
 
 离线验证命令为 `.venv/bin/python -m unittest discover -s tests -v`。
+
+## 首测 SKU 与 Nerv 接入
+
+首测商品是 1688 的牛油果 25×25 cm 厨房抹布，SKU 为 `6194052738830`。事实表中的商品来源为采集归档。图文设计参考记录了题包套图的查看进度和同品类替代案例。
+
+- [首测商品事实表](evidence/1018002071801/6194052738830/facts.json)
+- [Ozon 逐图分析与访问记录](evidence/ozon-reference-review.md)
+
+推理与生图的授权地址、模型 ID 和凭证可按 [配置模板](.env.example) 在本地 `.env` 或进程环境配置。真实首测需要原始 1688 导出文件。先用 `scripts/collect.py` 将原始文件按 `--offer 1018002071801 --all-skus` 归档，再为本轮测试指定一个新的输出目录。
+
+```sh
+hero_out=outputs/1018002071801/6194052738830/hero/run-01
+.venv/bin/python -m scripts.hero verify --out "$hero_out"
+.venv/bin/python -m scripts.hero preview-local --out "$hero_out"
+```
+
+参考图生成使用 `.venv/bin/python -m scripts.hero generate --out "$hero_out" --image-model MODEL --image-mode MODE`。选择 Nerv 授权的模型 ID，以及服务方确认的请求模式。同一任务复跑时沿用原输出目录，已确认的后台任务会按任务 ID 继续查询。
+
+本次 Nerv 的文字与读图已通过。参考图接口的返回状态、请求编号和本地预览结果见 [任务记录](任务记录.md) 和 [第二批验收记录](outputs/1018002071801/6194052738830/hero/qa.md)。

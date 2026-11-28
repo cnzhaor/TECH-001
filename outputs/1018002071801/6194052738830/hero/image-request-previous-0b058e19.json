@@ -1,0 +1,12 @@
+{
+  "state": "rejected",
+  "model": "gpt-6.2-sol",
+  "mode": "responses-image",
+  "fingerprint": "7f79176354eb761dcade72fc20495c2b83fa33f307beb5e2768648ac58a79787",
+  "path": "responses",
+  "httpStatus": 403,
+  "requestId": "cb556162-7f88-4132-92cc-1b56a331189c",
+  "elapsedMs": 1853,
+  "type": "permission_error",
+  "error": "http_error"
+}

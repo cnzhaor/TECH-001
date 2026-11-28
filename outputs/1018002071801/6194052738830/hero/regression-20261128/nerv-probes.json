@@ -1,0 +1,23 @@
+{
+  "referenceSha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
+  "text": {
+    "path": "responses",
+    "httpStatus": 200,
+    "requestId": "d81aad88-3a7b-459c-bb98-6f7009db0b47",
+    "elapsedMs": 4111,
+    "model": "gpt-6.1-sol",
+    "responseId": "resp_0c32d42438250e8b016b0aec11293087d09d612eb87de85a2b",
+    "answer": "NERV_OK",
+    "passed": true
+  },
+  "vision": {
+    "path": "responses",
+    "httpStatus": 200,
+    "requestId": "bc00d400-b7ff-4105-8498-2eb81a00b26f",
+    "elapsedMs": 5396,
+    "model": "gpt-6.1-sol",
+    "responseId": "resp_0d38992187231b5c016b0aec15bf6c87d0a5113e66cf4c50d9",
+    "answer": "The cloths are predominantly light green with a repeating pale floral pattern and purple-brown centers, a plush, fuzzy texture, and are displayed folded in a stack on a wooden tray and hanging from wall hooks.",
+    "passed": true
+  }
+}

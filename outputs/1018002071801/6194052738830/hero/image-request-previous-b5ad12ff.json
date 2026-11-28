@@ -1,0 +1,11 @@
+{
+  "state": "unconfirmed",
+  "model": "Nano-Banana-2",
+  "mode": "edits-multipart",
+  "fingerprint": "57e7693fb023851192cb9dab1787d54908f17b5f90525e3f3503074b764eeee4",
+  "path": "images/edits",
+  "httpStatus": 503,
+  "requestId": "6f27c284-4856-4a48-845c-a3fe7dcf5406",
+  "elapsedMs": 4205,
+  "error": "http_error"
+}
