@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "offerId": "1018002071801",
+  "skuId": "6194052738830",
+  "font": "Arial Bold.ttf",
+  "fontSha256": "d72db21f9242aedd6b917d8549ad5921766b24d5f8d0becfda2ff4c620b3c2e0",
+  "cards": [
+    {
+      "kind": "reference_guided_generation",
+      "factIds": [
+        "F01",
+        "F02"
+      ],
+      "copy": [
+        {
+          "text": "Кухонная салфетка",
+          "factIds": [
+            "F01"
+          ],
+          "bounds": [
+            76,
+            76,
+            671,
+            134
+          ]
+        },
+        {
+          "text": "Рисунок с авокадо",
+          "factIds": [
+            "F02"
+          ],
+          "bounds": [
+            96,
+            177,
+            420,
+            209
+          ]
+        }
+      ],
+      "baseSha256": "12704332457e07620c11c6e3039951eeafcde64bb0f27ca40352fbe40923ade9",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae"
+        }
+      ],
+      "references": [
+        "Ozon 4057875552 / 1"
+      ],
+      "file": "01-hero.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "8f2cfafb6adca7acd56a53621603f6261609866d4dd51f16ca3d5259d8da6027"
+    },
+    {
+      "kind": "source_photo_crops",
+      "factIds": [
+        "F04"
+      ],
+      "references": [
+        "Ozon 4057875552 / 6",
+        "CATCHMOP 499440403 / 13"
+      ],
+      "copy": [
+        {
+          "text": "Ворсистая поверхность",
+          "bounds": [
+            76,
+            110,
+            870,
+            171
+          ],
+          "factIds": [
+            "F04"
+          ]
+        },
+        {
+          "text": "Край салфетки",
+          "bounds": [
+            76,
+            699,
+            358,
+            735
+          ],
+          "factIds": [
+            "F04"
+          ]
+        },
+        {
+          "text": "Фактура крупным планом",
+          "bounds": [
+            76,
+            1253,
+            565,
+            1288
+          ],
+          "factIds": [
+            "F04"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "path": "detailImages[18]",
+          "sha256": "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3",
+          "crop": [
+            40,
+            38,
+            750,
+            370
+          ],
+          "frame": [
+            76,
+            235,
+            1004,
+            670
+          ]
+        },
+        {
+          "path": "detailImages[18]",
+          "sha256": "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3",
+          "crop": [
+            40,
+            510,
+            750,
+            841
+          ],
+          "frame": [
+            76,
+            789,
+            1004,
+            1224
+          ]
+        }
+      ],
+      "file": "02-detail.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "7f837c374c3129e9e236c1f50d6a53a5d87480f72b157cd8b16af5299dc1552f"
+    },
+    {
+      "kind": "dimension_diagram",
+      "factIds": [
+        "F03"
+      ],
+      "references": [
+        "Ozon 4057875552 / 4"
+      ],
+      "copy": [
+        {
+          "text": "Размер салфетки",
+          "bounds": [
+            76,
+            110,
+            651,
+            171
+          ],
+          "factIds": [
+            "F03"
+          ]
+        },
+        {
+          "text": "25 × 25 см",
+          "bounds": [
+            76,
+            211,
+            299,
+            243
+          ],
+          "factIds": [
+            "F03"
+          ]
+        },
+        {
+          "text": "25 см",
+          "bounds": [
+            433,
+            1127,
+            533,
+            1154
+          ],
+          "factIds": [
+            "F03"
+          ]
+        },
+        {
+          "text": "25 см",
+          "bounds": [
+            868,
+            720,
+            968,
+            747
+          ],
+          "factIds": [
+            "F03"
+          ]
+        },
+        {
+          "text": "Схема размера",
+          "bounds": [
+            76,
+            1305,
+            320,
+            1334
+          ],
+          "factIds": []
+        }
+      ],
+      "sources": [
+        {
+          "path": "skuList[0].name"
+        },
+        {
+          "path": "detailImages[20]",
+          "sha256": "56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684"
+        }
+      ],
+      "file": "03-dimensions.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "cf876570c7d75436099b07f7309a8e3c1dda340a077311cd642c88bb1d146953"
+    },
+    {
+      "kind": "source_photo_crop",
+      "factIds": [
+        "F05"
+      ],
+      "references": [
+        "CATCHMOP 499440403 / 4"
+      ],
+      "copy": [
+        {
+          "text": "Для протирания стаканов",
+          "bounds": [
+            78,
+            110,
+            872,
+            167
+          ],
+          "factIds": [
+            "F05"
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "path": "detailImages[11]",
+          "sha256": "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe",
+          "crop": [
+            29,
+            450,
+            760,
+            891
+          ],
+          "frame": [
+            76,
+            325,
+            1004,
+            1135
+          ]
+        }
+      ],
+      "file": "04-dishes.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "b1c7998134da5db2cf99b6ce3355e912515d39fc5260d32cbcd572d2b09f32a6"
+    }
+  ],
+  "stage": "final",
+  "storyboardSha256": "d6da126ac46b14f2d43fd2c2c1a8d7c7fa4734993f14162ae52376be212d30cf"
+}

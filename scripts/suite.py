@@ -77,11 +77,11 @@ def png_bytes(canvas):
     return memory.getvalue()
 
 
-def detail_card(facts, font):
+def detail_card(facts, font, copy=None):
     fact = approved_fact(facts, "F04", "detail_visual")
     canvas, draw = card()
     text, sources = [], []
-    label(draw, text, font, "Фактура ткани", 66, (76, 110), (76, 90, 1004, 210), ["F04"])
+    label(draw, text, font, copy[0] if copy else "Фактура ткани", 66, (76, 110), (76, 90, 1004, 210), ["F04"])
     regions = (
         ((40, 38, 750, 370), (76, 235, 1004, 670), "Край салфетки", 699),
         ((40, 510, 750, 841), (76, 789, 1004, 1224), "Ворсистая поверхность", 1253),
@@ -91,14 +91,14 @@ def detail_card(facts, font):
                                   "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3",
                                   crop)
         panel(canvas, photo, box)
-        label(draw, text, font, caption, 38, (76, y), (76, y, 1004, y + 72), ["F04"], color=MUTED)
+        label(draw, text, font, copy[1] if copy and y == 1253 else caption, 38, (76, y), (76, y, 1004, y + 72), ["F04"], color=MUTED)
         sources.append(source | {"frame": box})
     return canvas, {"kind": "source_photo_crops", "factIds": ["F04"],
                     "references": ["Ozon 4057875552 / 6", "CATCHMOP 499440403 / 13"],
                     "copy": text, "sources": sources}
 
 
-def dimensions_card(facts, font):
+def dimensions_card(facts, font, copy=None):
     fact = approved_fact(facts, "F03", "dimension_card")
     dimensions = fact["value"]
     width, height = dimensions["width"], dimensions["height"]
@@ -106,7 +106,9 @@ def dimensions_card(facts, font):
         raise ValueError("尺寸卡模板需要 25 × 25 cm 的抹布本体证据")
     canvas, draw = card()
     text = []
-    label(draw, text, font, "Размер салфетки", 66, (76, 110), (76, 90, 1004, 210), ["F03"])
+    if copy and copy[1] != f"{width} × {height} см":
+        raise ValueError("分镜尺寸与本体尺寸不符")
+    label(draw, text, font, copy[0] if copy else "Размер салфетки", 66, (76, 110), (76, 90, 1004, 210), ["F03"])
     label(draw, text, font, f"{width} × {height} см", 45, (76, 211), (76, 204, 1004, 280), ["F03"], color=MUTED)
     x0, y0, x1, y1 = 188, 443, 778, 1033
     draw.rounded_rectangle((x0, y0, x1, y1), radius=16, fill="#d6e3c6", outline=MUTED, width=4)
@@ -136,7 +138,7 @@ def dimensions_card(facts, font):
                                 for item in fact["evidence"]]}
 
 
-def scene_card(facts, font):
+def scene_card(facts, font, copy=None):
     fact = approved_fact(facts, "F05", "scene")
     approved_fact(facts, "F05", "usage_copy")
     photo, source = crop_photo(fact, "detailImages[11]",
@@ -144,8 +146,9 @@ def scene_card(facts, font):
                                (29, 450, 760, 891))
     canvas, draw = card()
     text = []
-    label(draw, text, font, "Для мытья посуды", 66, (79, 110), (76, 90, 1004, 210), ["F05"])
-    label(draw, text, font, "Стеклянная посуда", 38, (76, 210), (76, 204, 1004, 280), ["F05"], color=MUTED)
+    label(draw, text, font, copy[0] if copy else "Для мытья посуды", 62 if copy else 66, (79, 110), (76, 90, 1004, 210), ["F05"])
+    if not copy:
+        label(draw, text, font, "Стеклянная посуда", 38, (76, 210), (76, 204, 1004, 280), ["F05"], color=MUTED)
     frame = (76, 325, 1004, 1135)
     draw.rounded_rectangle((55, 303, 1025, 1157), radius=43, fill="#edf0e2",
                            outline="#dce6cf", width=2)
@@ -181,6 +184,10 @@ def make_suite(facts_path, output, font_override=None):
                    "copy": hero_copy, "references": ["Ozon 4057875552 / 1"],
                    "sources": [{"path": reference_item["path"], "sha256": reference_item["sha256"]}]}
     frames = [("01-hero-preview.png", hero, hero_record), *cards]
+    write_frames(output, facts, font, frames, hero_image)
+
+
+def write_frames(output, facts, font, frames, hero_image, **metadata):
     overview = Image.new("RGB", (1172, 400), "#dbe4d2")
     records = []
     for index, (filename, canvas, record) in enumerate(frames):
@@ -193,7 +200,7 @@ def make_suite(facts_path, output, font_override=None):
     atomic(output / "overview.png", png_bytes(overview))
     save_json(output / "suite-manifest.json", {"schemaVersion": 1, "offerId": facts["offerId"],
               "skuId": facts["selectedSku"]["skuId"], "font": font.name, "fontSha256": sha(font.read_bytes()),
-              "cards": records})
+              "cards": records, **metadata})
 
 
 def main():
