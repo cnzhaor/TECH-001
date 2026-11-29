@@ -142,7 +142,7 @@ def ingest(raw, product, key, sku, index, out, download=True, loader=fetch, all_
     manifest = root / "manifest.json"
     old = {}
     if manifest.exists():
-        old = {a["url"]: a for a in json.loads(manifest.read_text())["assets"]}
+        old = {a["url"]: a for a in json.loads(manifest.read_bytes())["assets"]}
     refs = collect_refs(product, sku, index, all_skus)
     entries = []
     snapshot = {k: product.get(k) for k in (
@@ -150,7 +150,7 @@ def ingest(raw, product, key, sku, index, out, download=True, loader=fetch, all_
         "priceMinCny", "priceMaxCny")}
     snapshot.update({"skuKey": key, "selectedSku": sku, "skuSourceIndex": index,
                      "packaging": {k: product.get(k) for k in ("packageDimensions", "packageSize", "weight_g")},
-                     "rawSha256": digest, "rawPath": str(source.relative_to(out))})
+                     "rawSha256": digest, "rawPath": source.relative_to(out).as_posix()})
     if all_skus:
         snapshot.update({"skuKey": None, "selectedSku": None, "skuList": product.get("skuList") or []})
     save_json(root / "product.json", snapshot)
@@ -174,9 +174,10 @@ def ingest(raw, product, key, sku, index, out, download=True, loader=fetch, all_
         entries.append(entry)
         cached = old.get(url, {})
         if cached.get("status") == "ready":
-            path = root / cached["file"]
+            cached_file = cached["file"].replace("\\", "/")
+            path = root / cached_file
             if path.is_file() and sha(path.read_bytes()) == cached["sha256"]:
-                entry.update(cached)
+                entry.update(cached, file=cached_file)
                 continue
         if not download:
             continue
@@ -186,7 +187,7 @@ def ingest(raw, product, key, sku, index, out, download=True, loader=fetch, all_
             checksum = sha(data)
             file = Path("images") / f"{checksum}.{fmt}"
             atomic(root / file, data)
-            entry.update(status="ready", file=str(file), sha256=checksum,
+            entry.update(status="ready", file=file.as_posix(), sha256=checksum,
                          width=width, height=height, bytes=len(data))
         except (ValueError, OSError, HTTPError, URLError, UnidentifiedImageError,
                 Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:

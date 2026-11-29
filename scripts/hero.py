@@ -2,10 +2,10 @@
 
 import argparse
 import base64
-import fcntl
 import hashlib
 import io
 import json
+import os
 import re
 import secrets
 import sys
@@ -245,6 +245,10 @@ def submit(config, model, plan, raw, output, mode, recover_503=False):
 def font_path(name, assigned):
     if assigned:
         return Path(assigned)
+    if sys.platform == "win32":
+        windows_font = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "arialbd.ttf"
+        if windows_font.is_file():
+            return windows_font
     roots = (Path("/System/Library/Fonts/Supplemental"),
              Path("/usr/share/fonts/truetype/dejavu"))
     for root in roots:
@@ -353,6 +357,8 @@ def main():
         print("Nerv 文本和商品读图验证通过")
         return
     if args.action == "generate":
+        import fcntl
+
         probes = args.out / "nerv-probes.json"
         evidence = json.loads(probes.read_bytes()) if probes.exists() else {}
         if (evidence.get("referenceSha256") != asset["sha256"]

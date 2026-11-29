@@ -85,12 +85,17 @@ def main():
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     repo = Path.cwd()
-    font = font_path("Arial Bold.ttf", args.font).resolve()
+    font_name = "Arial Bold.ttf"
+    font = font_path(font_name, args.font).resolve()
     target = json.loads((FINAL / "suite-manifest.json").read_bytes())
     if sha(font.read_bytes()) != target["fontSha256"]:
         raise ValueError("逐字节校验需要与清单一致的 Arial Bold.ttf，请使用 --font 指定")
     with TemporaryDirectory(prefix="tech001-final-") as tmp, chdir(tmp), \
          patch.object(socket, "socket", side_effect=RuntimeError("offline replay")):
+        if font.name != font_name:
+            local_font = Path(tmp) / font_name
+            shutil.copyfile(font, local_font)
+            font = local_font
         report = rebuild(repo, font)
     if args.report:
         save_json(args.report, report)

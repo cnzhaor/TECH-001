@@ -1,7 +1,6 @@
 """Run the recruiter's single-image smoke test. Subsequent runs only recover the original."""
 import argparse
 import base64
-import fcntl
 import json
 import re
 import time
@@ -168,6 +167,8 @@ def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_
 
 
 if __name__ == "__main__":
+    import fcntl
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verified-new-smoke", action="store_true",
                         help="Use after the original charge and this key's group have been checked")

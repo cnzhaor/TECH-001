@@ -1,5 +1,4 @@
 """Submit one reference-guided pilot hero, then only recover the same operation."""
-import fcntl
 import json
 from pathlib import Path
 
@@ -13,6 +12,8 @@ PRIVATE = Path(".local/image-api") / "6194052738830-reference"
 
 
 def main():
+    import fcntl
+
     facts = json.loads(DEFAULT_FACTS.read_bytes())
     item, raw = reference(facts)
     board = json.loads((PILOT / "storyboard.json").read_bytes())
