@@ -52,3 +52,15 @@ hero_out=outputs/1018002071801/6194052738830/hero/run-01
 ```
 
 如需指定西里尔字体可使用 `--font`。输出包含四张 1080 × 1440 PNG、并排预览和素材清单。[并排预览](outputs/1018002071801/6194052738830/suite/overview.png) · [第三批质检](outputs/1018002071801/6194052738830/suite/qa.md)
+
+## 离线验收与交付预览
+
+从项目根目录运行以下命令。准备同版原始导出，以及全规格归档的 `manifest.json` 和同目录的 `images/`。原始 JSON 中的图片是 URL，离线回放从归档读取图片字节。首次按前文准备 Python 3.12 和固定版本 Pillow。逐字节比对使用套图清单记录的字体版本，可用 `--font` 指定同版字体文件。
+
+```sh
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m scripts.offline_replay /path/to/export.json \
+  --archive-manifest /path/to/all-skus/manifest.json --report /tmp/tech001-replay.json
+```
+
+回放在空临时目录重建全规格及选定 SKU 归档、首图预览和套图，核对冷暖读取次数和版本库中的图片、分镜及清单。预览阶段的剩余验收条件见[任务记录](任务记录.md)。
