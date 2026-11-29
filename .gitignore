@@ -9,3 +9,5 @@ data/collected/
 outputs/**/image-request.lock
 .DS_Store
 /delivery/
+
+/.local/image-api/

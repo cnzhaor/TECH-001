@@ -1,0 +1,36 @@
+{
+  "publicCatalogRevision": "330",
+  "publicCnyPerImage": "0.05000000",
+  "modelCheck": {
+    "path": "models",
+    "httpStatus": 200,
+    "requestId": "b0f8155c-4cf0-4ab4-8b4e-131b1998e134",
+    "elapsedMs": 2115
+  },
+  "request": {
+    "model": "GPT-Image-2.5-Flare",
+    "prompt": "A simple red ceramic mug on a white background, studio product photography, no text.",
+    "n": 1,
+    "image_size": "1K",
+    "aspect_ratio": "1:1",
+    "response_format": "b64_json"
+  },
+  "startedUtc": "2026-11-29T09:39:25.876310+00:00",
+  "events": [
+    {
+      "operation": "generations",
+      "atUtc": "2026-11-29T09:39:25.879672+00:00",
+      "httpStatus": 200,
+      "requestId": "9af51fbb-21a2-4091-adce-b8ad8eb18265",
+      "status": null,
+      "billingStatus": null,
+      "errorCode": null
+    }
+  ],
+  "state": "delivered",
+  "width": 1254,
+  "height": 1254,
+  "format": "png",
+  "file": "red-mug.png",
+  "sha256": "7b39bf8598957b81df86dc6320f0321767fb05b40acd7886f16b58d715a18ff1"
+}

@@ -1,0 +1,55 @@
+{
+  "stage": "reviewed",
+  "offerId": "1018002071801",
+  "skuId": "6194052738830",
+  "reviewSha256": "8f1d9891033a79bec3e46e0b27f28db54a6d82e783df7b3df46107bbd2b3d73c",
+  "cards": [
+    {
+      "role": "hero",
+      "factKeys": [
+        "product_type"
+      ],
+      "sourceFields": [
+        "skuList[0]._skuImage",
+        "description/产品类别"
+      ],
+      "compositionZh": "统一浅色3:4竖幅，主体与标题分区：上部留白放标题，下部以SKU图中的牛油果图案方形抹布为主体，保留原图的轮廓、图案与配色，不增添配件。",
+      "copyRu": "Кухонная салфетка\nРисунок с авокадо"
+    },
+    {
+      "role": "detail",
+      "factKeys": [
+        "surface_appearance"
+      ],
+      "sourceFields": [
+        "skuList[0]._skuImage",
+        "detailImages[18]"
+      ],
+      "compositionZh": "统一浅色3:4竖幅，从SKU图和细节图中裁取布边及表面近景，采用上下分区呈现。突出原图可见的密集短绒、细小绒圈与颗粒状纹理，保留图案随绒面延伸的外观，不以剖面或示意层表现厚度。",
+      "copyRu": "Ворсистая поверхность\nФактура крупным планом"
+    },
+    {
+      "role": "dimensions",
+      "factKeys": [
+        "product_dimensions"
+      ],
+      "sourceFields": [
+        "skuList[0].name",
+        "detailImages[20]"
+      ],
+      "compositionZh": "用方形示意图表示抹布本体，沿上边与右边分别标注 25 см。规格名与同款参数表交叉核实数值。参数表只作数值证据。参考 Ozon 4057875552 第 4 图的沿边标线。",
+      "copyRu": "Размер салфетки\n25 × 25 см"
+    },
+    {
+      "role": "scene",
+      "factKeys": [
+        "usage"
+      ],
+      "sourceFields": [
+        "detailImages[11]"
+      ],
+      "compositionZh": "使用 detailImages[11] 中擦玻璃杯的同款实拍，裁出手、杯子和布巾。上方留出标题区，采用 CATCHMOP 499440403 第 4 图的单动作构图。",
+      "copyRu": "Для протирания стаканов"
+    }
+  ]
+}

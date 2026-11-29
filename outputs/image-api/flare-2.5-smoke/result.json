@@ -1,0 +1,61 @@
+{
+  "publicCatalogRevision": "330",
+  "publicCnyPerImage": "0.05000000",
+  "modelCheck": {
+    "path": "models",
+    "httpStatus": 200,
+    "requestId": "4a042c62-fc23-4b72-8400-328cbc59b91c",
+    "elapsedMs": 1163
+  },
+  "request": {
+    "model": "GPT-Image-2.5-Flare",
+    "prompt": "A simple red ceramic mug on a white background, studio product photography, no text.",
+    "n": 1,
+    "size": "1024x1024",
+    "response_format": "b64_json"
+  },
+  "startedUtc": "2026-11-29T07:38:41.402514+00:00",
+  "events": [
+    {
+      "operation": "generations",
+      "httpStatus": 503,
+      "requestId": "a5a0de47-0c5a-4f3a-adf6-212530e6cb07",
+      "status": null,
+      "billingStatus": null,
+      "errorCode": null
+    },
+    {
+      "operation": "requests",
+      "httpStatus": 404,
+      "requestId": "e3f219e3-3d57-449b-84fb-03683cd92e64",
+      "status": null,
+      "billingStatus": null,
+      "errorCode": null
+    },
+    {
+      "operation": "requests",
+      "httpStatus": 404,
+      "requestId": "cf980297-7410-4b28-90d6-f57fa6c70cc5",
+      "status": null,
+      "billingStatus": null,
+      "errorCode": null
+    },
+    {
+      "operation": "requests",
+      "atUtc": "2026-11-29T09:36:37.657524+00:00",
+      "lookupMethod": "sha256",
+      "errorClass": "URLError"
+    },
+    {
+      "operation": "requests",
+      "atUtc": "2026-11-29T09:37:19.195486+00:00",
+      "lookupMethod": "sha256",
+      "httpStatus": 404,
+      "requestId": "8f0af48d-9f19-43dd-b72e-ab5f2d588cb4",
+      "status": null,
+      "billingStatus": null,
+      "errorCode": null
+    }
+  ],
+  "state": "unconfirmed"
+}
