@@ -17,7 +17,7 @@ class BatchRegression(unittest.TestCase):
         self.assertEqual(smoke.PAYLOAD["image_size"], "1K")
         self.assertNotIn("size", smoke.PAYLOAD)
 
-    def test_replay_has_no_model_call(self):
+    def test_cached_response_has_no_model_call(self):
         with TemporaryDirectory() as tmp:
             record = Path(tmp) / "run.json"
             record.write_text(json.dumps({"prompt": "original", "answer": '```json\n{"ok":true}\n```'}))
@@ -39,3 +39,12 @@ class BatchRegression(unittest.TestCase):
         rows = [{"role": k, "factKeys": ["pack_quantity"]} for k in analysis.ROLES]
         with self.assertRaises(ValueError):
             analysis.validate_plan(rows, {"pack_quantity": {}})
+
+    def test_size_copy_uses_reviewed_values_and_units(self):
+        facts = {"product_dimensions": {"value": "本体12.5×30cm"}}
+        row = {"role": "dimensions", "factKeys": ["product_dimensions"]}
+        for copy in ("12,5 × 30 см", "125 × 300 мм"):
+            analysis.check_size_copy(row | {"copyRu": copy}, facts)
+        for copy in ("12,5 × 30 мм", "12,5 × 30 см\n99 см", "99 × 99", "Размер изделия"):
+            with self.subTest(copy=copy), self.assertRaisesRegex(ValueError, "尺寸"):
+                analysis.check_size_copy(row | {"copyRu": copy}, facts)

@@ -1,0 +1,40 @@
+{
+  "publicCatalogRevision": "331",
+  "publicCnyPerImage": "0.05000000",
+  "modelCheck": {
+    "path": "models",
+    "httpStatus": 200,
+    "requestId": "569695d3-830f-47a0-b69d-00e1797ee53e",
+    "elapsedMs": 1210
+  },
+  "request": {
+    "model": "GPT-Image-2.5-Flare",
+    "prompt": "Create one unlettered 3:4 product photograph for an Ozon listing.\nImage 1 is the identity reference. Isolate one cloth from the supplier display. Match its base colour, repeated print, spacing and silhouette. Preserve the abstract fruit shapes and short brown stems. Keep all four corners visible. Show only the cloth and its contact shadow.\nUse image 2 only for the pile, scalloped cut edge and scale of the printed motifs. Ignore its typography, panels and arrangement.\nVerified colour and print: 浅绿 / 牛油果款果形印花\nReviewed composition: 统一浅色3:4竖幅，主体与标题分区：上部留白放标题，下部以SKU图中的牛油果图案方形抹布为主体，保留原图的轮廓、图案与配色，不增添配件。\nKeep the top 27% quiet for the later Russian title. Give the cloth about 85–90% of the frame width in the lower area with clear side margins. Separate its pale green edge from a warm ivory matte surface using soft, directional window light. Keep the fibres legible at thumbnail size.\nRender the photographic layer only. Omit all lettering, icons, measurements, other products and packaging.",
+    "n": 1,
+    "image_size": "1K",
+    "aspect_ratio": "3:4",
+    "response_format": "b64_json",
+    "image": [
+      "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
+      "https://cbu01.alicdn.com/img/ibank/O1CN01xixPby1CtiAtNtB3x_!!2216851400139-0-cib.jpg"
+    ]
+  },
+  "startedUtc": "2026-11-29T16:03:10.921430+00:00",
+  "events": [
+    {
+      "operation": "generations",
+      "atUtc": "2026-11-29T16:03:10.924986+00:00",
+      "httpStatus": 200,
+      "requestId": "1b36b2de-2077-45f4-b0ec-0fe58f6285a9",
+      "status": null,
+      "billingStatus": null,
+      "errorCode": null
+    }
+  ],
+  "state": "delivered",
+  "width": 1086,
+  "height": 1448,
+  "format": "png",
+  "file": "hero-base.png",
+  "sha256": "6448547d88d0cefa6795294e31a3313cebe27efa9cdec5a348b5be0856529b0d"
+}

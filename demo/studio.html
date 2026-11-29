@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品套图工作台 · TECH-001</title>
+  <link rel="stylesheet" href="/style.css"><script src="/studio.js" defer></script>
+</head>
+<body><main class="shell">
+  <header class="intro"><div><p class="eyebrow">1688 → OZON</p><h1>商品套图工作台</h1></div></header>
+  <section class="panel studio-product">
+    <a href="/sku.jpeg" target="_blank" rel="noopener"><img src="/sku.jpeg" alt="牛油果款洗碗巾的规格实拍" width="150"></a>
+    <div><h2>牛油果款厨房洗碗巾</h2><p class="muted">25 × 25 cm · SKU 6194052738830</p>
+      <div class="intro-actions studio-actions">
+        <button class="button primary" id="online" disabled>在线生成新底图</button>
+        <button class="button secondary" id="sample" disabled>用已审核底图生成四张图</button>
+      </div>
+      <p class="muted" id="config"></p>
+    </div>
+  </section>
+  <p class="studio-status" role="status" id="status">正在读取任务…</p>
+  <button class="button secondary" id="resume" hidden>继续这次任务</button>
+  <section id="review" class="panel" hidden><h2>核对本次底图</h2>
+    <div class="image-pair studio-pair">
+      <figure><img src="/sku.jpeg" alt="所选 SKU 的实拍"><figcaption>商品实拍</figcaption></figure>
+      <figure><a id="base-link" target="_blank" rel="noopener"><img id="base" alt="本次生成的待审核底图"></a><figcaption>本次生成 · 点击放大</figcaption></figure>
+    </div>
+    <p>请核对底色、印花大小和间距、布边，以及画面中是否多出其他物品。</p>
+    <button class="button primary" id="approve">核对通过，生成四张图</button>
+  </section>
+  <section id="result" hidden><div class="section-heading"><div><h2>本次套图</h2><p>每张 1080 × 1440。点击图片查看原图。</p></div></div>
+    <div class="gallery" id="cards"></div>
+  </section>
+</main></body></html>

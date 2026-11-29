@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商品套图工作台 · TECH-001</title><link rel="stylesheet" href="/style.css"><script defer src="/workflow.js"></script>
+</head><body><main class="shell flow">
+<header class="intro"><div><p class="eyebrow">1688 → OZON</p><h1>商品套图工作台</h1></div><a href="/quick">使用已审核的样例底图 ↗</a></header>
+<nav id="steps" aria-label="制作进度"></nav>
+<section class="panel" id="workspace" aria-live="polite" aria-busy="true"></section>
+<p id="feedback" role="status"></p>
+<details class="panel" id="settings"><summary>模型连接设置</summary><p id="connections"></p>
+<form id="settings-form"><p>填写招聘方提供的 NervGate 授权，仅在本次启动期间使用。留空可沿用原配置。</p>
+<label>推理模型名称<input name="model" autocomplete="off"></label>
+<label>推理密钥<input name="reasonKey" type="password" autocomplete="off"></label>
+<label>生图密钥<input name="imageKey" type="password" autocomplete="off"></label>
+<button class="button secondary">应用设置</button></form></details>
+</main></body></html>

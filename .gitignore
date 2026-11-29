@@ -11,3 +11,4 @@ outputs/**/image-request.lock
 /delivery/
 
 /.local/image-api/
+/.local/runs/

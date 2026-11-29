@@ -3,6 +3,7 @@ import argparse
 import io
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
@@ -118,6 +119,34 @@ def approved(out, review_file):
     return candidates, facts
 
 
+_NUMBER = r"\d+(?:[.,]\d+)?"
+_SIZE = re.compile(
+    rf"(?<![\d.,+\-−])(?P<axes>{_NUMBER}(?:\s*[×xх*]\s*{_NUMBER}){{0,2}})"
+    r"\s*(?P<unit>毫米|厘米|米|mm|cm|м(?![а-яё])|мм|см|m)(?![a-zа-яё])",
+    re.IGNORECASE,
+)
+_MM = {"毫米": 1, "mm": 1, "мм": 1, "厘米": 10, "cm": 10, "см": 10, "米": 1000, "m": 1000, "м": 1000}
+
+
+def size_in_mm(match):
+    scale = _MM[match["unit"].lower()]
+    return tuple(Decimal(n.replace(",", ".")) * scale for n in re.findall(_NUMBER, match["axes"]))
+
+
+def check_size_copy(row, facts):
+    copy = row["copyRu"]
+    claims = list(_SIZE.finditer(copy))
+    if row["role"] != "dimensions" and not claims:
+        return
+    if "product_dimensions" not in row["factKeys"]:
+        raise ValueError("尺寸文案需要引用已核准的本体尺寸。")
+    approved_sizes = {size_in_mm(m) for m in _SIZE.finditer(facts["product_dimensions"]["value"])}
+    if (len(approved_sizes) != 1 or not claims or re.search(r"\d", _SIZE.sub("", copy))
+            or any(size_in_mm(m) not in approved_sizes or m["unit"].lower() not in {"мм", "см", "м"}
+                   for m in claims)):
+        raise ValueError("尺寸文案与已核准的本体尺寸不一致。请核对数值并使用俄语单位。")
+
+
 def validate_plan(plan, facts):
     if [r["role"] for r in plan] != list(ROLES):
         raise ValueError("分镜不完整")
@@ -129,6 +158,7 @@ def validate_plan(plan, facts):
             raise ValueError("分镜缺少构图或俄语文案")
         if not row["sourceFields"] or not set(row["sourceFields"]) <= {s for k in keys for s in facts[k]["sources"]}:
             raise ValueError("分镜素材与事实来源不符")
+        check_size_copy(row, facts)
 
 
 def storyboard(args):
@@ -140,6 +170,8 @@ copyRu(上图的一至两条精简、自然俄语，用换行分隔)。尺寸仅
 避免件数、材质成分、性能、比较、认证、新配件。统一浅色3:4画幅。设计参考是视觉方法：
 首图主体与标题分区，细节页用布边和表面近景，尺寸页沿边标线，场景页只展示有证据的一次擦拭动作。
 每张只引用其允许的键：""" + json.dumps({k: sorted(v) for k, v in ROLES.items()}) + "\n事实：" + json.dumps(facts, ensure_ascii=False)
+    if getattr(args, "general_product", False):
+        prompt = prompt.replace("布边和表面近景", "已核实的同款细节近景").replace("一次擦拭动作", "使用场景")
     result = ask(prompt, None, args.out / "planner-run.json")
     validate_plan(result, facts)
     stage = "draft"

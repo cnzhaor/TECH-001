@@ -19,6 +19,8 @@
 | [免泵真空收纳袋](https://www.ozon.ru/product/vakuumnye-pakety-dlya-hraneniya-bez-nasosa-i-pylesosa-obemnye-dlya-odeyal-i-podushek-5487880112/) | 同编号索引商品页可读，已完成静态图集逐图核对。 |
 | [烘焙羊皮纸卷](https://www.ozon.ru/product/bumaga-pergament-dlya-vypechki-bez-silikona-50-m-1-rulon-29-sm-mnogorazovaya-antiprigarnaya-kraft-5501039489/) | 同编号原图集未能读取，使用同类无硅烘焙纸卷 2873383511 的 8 张静态图。 |
 
+2026-11-30 复查上述三条原链接。青柠香包（4621325598）连续收到 HTTP 307，达到重定向上限。烘烤袋（6054875810）和羊皮纸（5501039489）在 HTTP 307 重定向期间超时。按商品编号检索也未取得可验证的原图集。三款商品的在售状态均待核实，下方分别保留同类参考的链接与选择理由。
+
 ## 题包小方巾 4057875552
 
 商品标题为橄榄色小方巾，实际看到的主图却是多色花纹堆叠。以下记录按商品页的 10 张静态图顺序整理。商品图集里还有一张与主图构图相同的视频封面。索引商品页和主图如下。
@@ -188,7 +190,7 @@
 
 - 首图使用浅色背景、较大的牛油果花色商品主体和简明俄文标题。尺寸单独展示，数量等信息以事实表允许项为准。
 - 规格页参考题包小方巾第 4 图的沿边标线，标注 25 × 25 см。事实表记录了 SKU 名称与 1688 详情参数图作为证据。
-- 细节页参考题包第 6 图和 CATCHMOP 第 13 图的近景构图。场景页参考 CATCHMOP 第 4、12 图，用锅碗作为有证据的使用场景。
+- 细节页借鉴题包小方巾第 6 图和 CATCHMOP 第 13 图的近景构图。锅碗是分析时考虑的备选场景。正式场景图采用 1688 详情图 11 的擦杯实拍，对应 CATCHMOP 第 4 图的单动作构图。见[四图与参考对比](../outputs/1018002071801/6194052738830/suite-final/qa.md)。
 - 题包的 10 个参考位均有逐图记录。覆盖 7 个原商品图集和 3 个同类替代图集，另有 1 个厨房清洁布补充参考。共查看 89 张静态图。
 
 [^catchmop]: [Ozon 商品页和图集](https://www.ozon.ru/product/salfetki-dlya-kuhni-catchmop-60h40-sm-2-sht-iz-mikrofibry-vpityvayushchie-dlya-posudy-stekla-499440403/)

@@ -17,7 +17,7 @@ const sources = {
   measure: {
     title: "尺寸图",
     facts: "F03 商品本体长宽",
-    description: "SKU 名称与详情图 20 的参数表均为 25 × 25 cm。程序从事实表读取尺寸和单位，绘制俄语标线。",
+    description: "SKU 名称与详情图 20 的参数表均为 25 × 25 cm。尺寸值取自事实表，两条俄语标线沿已审核生成底图上的布边绘制。",
     source: "查看 1688 参数图",
     href: "../samples/1688/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
   },
@@ -47,47 +47,5 @@ for (const link of document.querySelectorAll("[data-card]")) {
     source.textContent = `${card.source} ↗`;
     document.querySelector("#dialog-full").href = link.href;
     dialog.showModal();
-  });
-}
-
-const replayButton = document.querySelector("#replay-button");
-const replayStatus = document.querySelector("#replay-status");
-const replayDetails = document.querySelector("#replay-details");
-const verifiedFiles = document.querySelector("#verified-files");
-
-if (location.protocol === "file:") {
-  replayStatus.textContent = "运行复现请按用户手册配置 Python 环境，再双击项目目录的 open-demo.bat（Windows）或 打开演示.command（Mac）。";
-} else {
-  replayButton.disabled = false;
-  replayButton.addEventListener("click", async () => {
-    replayButton.disabled = true;
-    replayDetails.hidden = true;
-    replayDetails.open = false;
-    verifiedFiles.replaceChildren();
-    replayStatus.dataset.state = "running";
-    replayStatus.textContent = "正在重建套图并核对 SHA-256…";
-    try {
-      const response = await fetch("/api/replay", { method: "POST", headers: { "X-TECH001-Demo": "replay" } });
-      const data = await response.json();
-      if (!response.ok || !data.ok) {
-        replayStatus.dataset.state = "error";
-        replayStatus.textContent = data.message || "复现运行失败。";
-        return;
-      }
-      const files = Object.keys(data.report.verifiedFiles);
-      replayStatus.dataset.state = "success";
-      replayStatus.textContent = `复现通过 · ${files.length} 个文件的 SHA-256 全部匹配。`;
-      for (const name of files) {
-        const row = document.createElement("li");
-        row.textContent = name;
-        verifiedFiles.append(row);
-      }
-      replayDetails.hidden = false;
-    } catch {
-      replayStatus.dataset.state = "error";
-      replayStatus.textContent = "联系不到本地演示服务。请重新运行项目目录中的启动文件。";
-    } finally {
-      replayButton.disabled = false;
-    }
   });
 }
