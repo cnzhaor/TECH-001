@@ -1,0 +1,37 @@
+{
+  "offerId": "1018002071801",
+  "skuId": "6194052738830",
+  "reference": {
+    "type": "1688_image",
+    "path": "skuList[0]._skuImage",
+    "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
+    "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
+    "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
+    "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+    "region": "主体区域",
+    "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
+  },
+  "copy": [
+    {
+      "text": "Кухонная салфетка",
+      "factIds": [
+        "F01"
+      ]
+    },
+    {
+      "text": "25 × 25 см",
+      "factIds": [
+        "F03"
+      ]
+    }
+  ],
+  "backgroundPrompt": "Create a clean, realistic, unlettered product photograph for an online listing.\nUse the reference as evidence of the exact light avocado-green kitchen dish cloth. Show one\ncloth laid flat with a soft natural fold, photographed at a slight angle on a pale warm\noff-white matte surface. Keep the reference cloth's light plush pile, pale green fruit-shaped\nmarks with muted purple-brown centers, and small brown stem accents. Preserve the original\npalette, visual scale and texture of the print. The cloth must be the only object. Keep its full\nsilhouette in the frame with no clipped edges. Place it mainly in the lower 70 percent of a\nportrait canvas; leave the upper quarter clean pale beige for a separately typeset title.\nSoft diffuse daylight, restrained photographic shadow, crisp fibers. Render no words, letters,\nnumbers, borders, logos, emblems, duplicates, packaging, or other props. Do not reproduce the\noriginal collage or Chinese text.",
+  "layoutReference": {
+    "ozonOfferId": "4057875552",
+    "image": 1
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1440
+  }
+}
