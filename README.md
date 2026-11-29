@@ -1,4 +1,31 @@
-# TECH-001 采集层
+# TECH-001 · 从 1688 单 SKU 到 Ozon 俄语商品套图
+
+正式样例已完成。[四图总览](outputs/1018002071801/6194052738830/suite-final/overview.png) · [质检记录](outputs/1018002071801/6194052738830/suite-final/qa.md)
+
+## 从干净检出复现正式套图
+
+样例包包含原始 1688 导出、32 个图片来源对应的 25 个去重图片文件、两次推理响应、审核记录和已生成的首图底图。运行以下命令会在空临时目录重建归档、商品分析、分镜和正式四图，并与交付的文件逐一核对 SHA-256。依赖安装完成后可断网执行，全程无需 API Key。[样例输入](samples/1688/) · [实测报告](evidence/1018002071801/6194052738830/final-replay.json)
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-collection.txt
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python -m scripts.final_replay
+```
+
+逐字节复现环境为 macOS arm64、Python 3.12.14、Pillow 13.0.0 和清单所列版本的 Arial Bold。系统字体路径可通过 `--font "/path/to/Arial Bold.ttf"` 指定。回放结束后临时目录自动清理，正式产物可在 [suite-final](outputs/1018002071801/6194052738830/suite-final/) 查看。
+
+| 环节 | 程序与人工节点 | 可核对的输出 |
+| --- | --- | --- |
+| 采集 | 浏览器插件导出商品，Python 按 SKU、来源字段和内容哈希归档 | [导出与素材清单](samples/1688/) |
+| 多模态分析 | 选定规格实拍和五张详情图，推理程序结合字段提出候选，再复核出处、缺失与冲突 | [候选与审核](outputs/1018002071801/6194052738830/analysis/) |
+| 俄语分镜 | 推理模型从已核实事实生成四图文案，复核记录保留构图和取材修改 | [分镜](outputs/1018002071801/6194052738830/analysis/storyboard.json) |
+| 参考图生成 | `scripts.reference_hero` 单次提交实拍 URL，使用已验证的 Flare 1K 配置，逐图对照实拍 | [底图与生成记录](outputs/1018002071801/6194052738830/reference-generation/) |
+| 正式成图 | `scripts.final_suite` 排版首图、局部实拍、本体尺寸、擦杯场景 | [俄语、事实与视觉检查](outputs/1018002071801/6194052738830/suite-final/qa.md) |
+
+在线重新推理或生图可能产生费用和不同结果。样例回放读取已存模型响应与正式底图。已有采集归档时，可单独运行 `python -m scripts.final_suite --out /path/to/output` 导出整套图。
+
+## 自行采集
 
 输入为题包插件导出的 1688 单商品 JSON 或批量 JSON 数组。把文件放进 `data/inbox/`，也可直接传已有文件的路径。
 
@@ -28,6 +55,8 @@ python3.12 -m venv .venv
 
 首测商品是 1688 的牛油果 25×25 cm 厨房抹布，SKU 为 `6194052738830`。事实表中的商品来源为采集归档。图文设计参考记录了题包套图的查看进度和同品类替代案例。
 
+选择这款商品，是因为 SKU 名称与详情图可交叉核对抹布本体的长宽，同款实拍还能辨认印花、布边、绒面和擦杯用途。这些证据分别支撑首图、尺寸、细节和场景四张图。材质成分、包装件数和性能宣称的证据不足，因此省略独立性能卖点图，餐具用途由实拍场景图呈现。[1688 商品页](https://detail.1688.com/offer/1018002071801.html)
+
 - [首测商品事实表](evidence/1018002071801/6194052738830/facts.json)
 - [Ozon 逐图分析与访问记录](evidence/ozon-reference-review.md)
 
@@ -39,11 +68,11 @@ hero_out=outputs/1018002071801/6194052738830/hero/run-01
 .venv/bin/python -m scripts.hero preview-local --out "$hero_out"
 ```
 
-参考图生成使用 `.venv/bin/python -m scripts.hero generate --out "$hero_out" --image-model MODEL --image-mode MODE`。选择 Nerv 授权的模型 ID，以及服务方确认的请求模式。同一任务复跑时沿用原输出目录，已确认的后台任务会按任务 ID 继续查询。
+早期排障脚本使用 `.venv/bin/python -m scripts.hero generate --out "$hero_out" --image-model MODEL --image-mode MODE`。选择 Nerv 授权的模型 ID，以及服务方确认的请求模式。同一任务复跑时沿用原输出目录，已确认的后台任务会按任务 ID 继续查询。
 
 本次 Nerv 的文字与读图已通过。参考图接口的返回状态、请求编号和本地预览结果见 [任务记录](任务记录.md) 和 [第二批验收记录](outputs/1018002071801/6194052738830/hero/qa.md)。
 
-## 第三批俄语套图
+## 历史离线预览
 
 完成上述全规格采集归档后，可离线复现同一 SKU 的首图预览、细节图、尺寸图和餐具场景图。
 
@@ -64,3 +93,20 @@ hero_out=outputs/1018002071801/6194052738830/hero/run-01
 ```
 
 回放在空临时目录重建全规格及选定 SKU 归档、首图预览和套图，核对冷暖读取次数和版本库中的图片、分镜及清单。预览阶段的剩余验收条件见[任务记录](任务记录.md)。
+
+## 新版批次 1、2 的运行入口
+
+**红杯验证**　从仓库根目录运行 `python -m scripts.image_smoke` 查询历史请求。`python -m scripts.image_smoke --verified-new-smoke` 使用独立的 Flare 1K 测试目录。已有本地状态时复用原操作，已有成品时校验 SHA-256。首次新单由操作者确认图片 Key 分组和旧单账务。本次实测成品为 1254 × 1254 PNG。[实测记录](outputs/image-api/flare-1k/result.json)
+
+**商品分析**　以下命令使用已归档的同版 1688 原始 JSON、选定 SKU 的实拍和五张详情图。详情图索引由操作者选定。全新输出目录会向配置的推理服务发送商品字段与拼图。已保存的同输入模型响应可供离线回放。
+
+```sh
+digest=0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0
+analysis_out=outputs/1018002071801/6194052738830/analysis
+python -m scripts.product_analysis candidates --raw "data/collected/raw/$digest.json" \
+  --manifest "data/collected/1018002071801/$digest/all-skus/manifest.json" \
+  --sku 6194052738830 --details 20 18 11 14 15 --out "$analysis_out"
+python -m scripts.product_analysis storyboard --out "$analysis_out" --review "$analysis_out/review.json"
+```
+
+两条命令之间有复核步骤。新运行先对照 `source-sheet.jpg`、字段原文和候选的来源，按本例的 `review.json` 格式填写候选文件的 SHA-256 与批准的键。程序只允许已核准的候选进入分镜。已有样例保留了这一步的记录。模型草案保存在 `planner-run.json`，构图或文案的复核修改保存在 `storyboard-review.json`，再次运行第二条命令即可生成修订版。正式制图读取该分镜中的角色、俄语文案和素材字段。[本例分镜](outputs/1018002071801/6194052738830/analysis/storyboard.json)
