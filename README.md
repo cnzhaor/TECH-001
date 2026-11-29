@@ -42,3 +42,13 @@ hero_out=outputs/1018002071801/6194052738830/hero/run-01
 参考图生成使用 `.venv/bin/python -m scripts.hero generate --out "$hero_out" --image-model MODEL --image-mode MODE`。选择 Nerv 授权的模型 ID，以及服务方确认的请求模式。同一任务复跑时沿用原输出目录，已确认的后台任务会按任务 ID 继续查询。
 
 本次 Nerv 的文字与读图已通过。参考图接口的返回状态、请求编号和本地预览结果见 [任务记录](任务记录.md) 和 [第二批验收记录](outputs/1018002071801/6194052738830/hero/qa.md)。
+
+## 第三批俄语套图
+
+完成上述全规格采集归档后，可离线复现同一 SKU 的首图预览、细节图、尺寸图和餐具场景图。
+
+```sh
+.venv/bin/python -m scripts.suite
+```
+
+如需指定西里尔字体可使用 `--font`。输出包含四张 1080 × 1440 PNG、并排预览和素材清单。[并排预览](outputs/1018002071801/6194052738830/suite/overview.png) · [第三批质检](outputs/1018002071801/6194052738830/suite/qa.md)

@@ -172,6 +172,16 @@
           "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce.jpeg",
           "region": "下方使用示意",
           "observation": "浅绿果形印花抹布擦拭盘子。"
+        },
+        {
+          "type": "1688_image",
+          "path": "detailImages[11]",
+          "assetId": "d6da79c823fdce022afeabd2d5fbb8543e8ad42c9202ba574152107a32eb1e73",
+          "sha256": "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe",
+          "url": "https://cbu01.alicdn.com/img/ibank/O1CN01cEhrnr1CtiAsT80iN_!!2216851400139-0-cib.jpg",
+          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe.jpeg",
+          "region": "上方照片内的手、玻璃杯和布面",
+          "observation": "浅绿色果形印花布擦拭玻璃杯。"
         }
       ],
       "allowedUses": [
