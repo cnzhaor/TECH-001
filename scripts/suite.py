@@ -187,19 +187,22 @@ def make_suite(facts_path, output, font_override=None):
     write_frames(output, facts, font, frames, hero_image)
 
 
-def write_frames(output, facts, font, frames, hero_image, **metadata):
-    overview = Image.new("RGB", (1172, 400), "#dbe4d2")
+def write_frames(output, facts, font, frames, hero_image=None, **metadata):
+    columns = 3 if len(frames) > 4 else min(len(frames), 4)
+    rows = (len(frames) + columns - 1) // columns
+    overview = Image.new("RGB", (columns * 288 + 20, rows * 378 + 22), "#dbe4d2")
     records = []
     for index, (filename, canvas, record) in enumerate(frames):
-        encoded = hero_image if index == 0 else png_bytes(canvas)
+        encoded = hero_image if index == 0 and hero_image is not None else png_bytes(canvas)
         atomic(output / filename, encoded)
         thumb = canvas.resize((270, 360), Image.Resampling.LANCZOS)
-        overview.paste(thumb, (20 + index * 288, 20))
+        overview.paste(thumb, (20 + (index % columns) * 288, 20 + (index // columns) * 378))
         records.append(record | {"file": filename, "width": CANVAS[0], "height": CANVAS[1],
                                  "sha256": sha(encoded)})
     atomic(output / "overview.png", png_bytes(overview))
     save_json(output / "suite-manifest.json", {"schemaVersion": 1, "offerId": facts["offerId"],
-              "skuId": facts["selectedSku"]["skuId"], "font": font.name, "fontSha256": sha(font.read_bytes()),
+              "skuId": facts["selectedSku"]["skuId"],
+              **({"font": font.name, "fontSha256": sha(font.read_bytes())} if font else {}),
               "cards": records, **metadata})
 
 

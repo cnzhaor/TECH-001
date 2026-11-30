@@ -3,19 +3,45 @@ from math import hypot
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from .suite import CANVAS, approved_fact, crop_photo, dimensions_card, label
+from .suite import CANVAS, approved_fact, crop_photo, dimensions_card, label, panel
 
 PAPER = "#faf5e9"
 INK = "#273727"
 PLUM = "#61334b"
 CREAM = "#fffaf0"
 REVIEWED_FLAT_BASE = "12704332457e07620c11c6e3039951eeafcde64bb0f27ca40352fbe40923ade9"
+# Photo-only areas in source pixels, keyed by asset hash so different ads cannot inherit these crops.
+PHOTO_REGIONS = {
+    "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3":
+        ((40, 38, 750, 370), (40, 510, 750, 841)),
+    "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe":
+        ((29, 450, 760, 891), (29, 960, 760, 1370)),
+    "530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce":
+        ((30, 480, 760, 1400),),
+}
+
+
+def photo_regions(digest, size, crop=None, *, use_archived_regions=True):
+    width, height = size
+    regions = PHOTO_REGIONS.get(digest) if use_archived_regions else None
+    regions = regions or ((0, 0, width, height),)
+    if not crop:
+        return regions
+    left, top, right, bottom = (edge * size[i % 2] // 100 for i, edge in enumerate(crop))
+    intersections = []
+    for x0, y0, x1, y1 in regions:
+        box = max(left, x0), max(top, y0), min(right, x1), min(bottom, y1)
+        if box[2] - box[0] >= max(1, width // 20) and box[3] - box[1] >= max(1, height // 20):
+            intersections.append(box)
+    # Recover old edits that selected the text outside the verified photo areas.
+    return tuple(intersections) or regions
 
 
 def lettering(draw, records, font, value, size, xy, facts, color=INK, max_width=948):
     """Fit reviewed Russian copy into its column, retaining the actual bounds."""
-    while size > 32 and ImageFont.truetype(str(font), size).getlength(value) > max_width:
-        size -= 1
+    length = ImageFont.truetype(str(font), size).getlength(value)
+    if length > max_width:
+        size = max(1, int(size * max_width / length))
     label(draw, records, font, value, size, xy, (0, 0, *CANVAS), facts, color=color)
 
 
@@ -26,6 +52,52 @@ def two_lines(text):
     # Avoid leaving a short Russian preposition alone on the first line.
     cut = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
     return [" ".join(words[:cut]), " ".join(words[cut:])]
+
+
+def browser_hero(base, font, copy, fact_keys):
+    image = ImageOps.contain(base, CANVAS, Image.Resampling.LANCZOS)
+    canvas = Image.new("RGB", CANVAS, image.getpixel((0, 0)))
+    canvas.paste(image, ((1080 - image.width) // 2, (1440 - image.height) // 2))
+    tint = Image.new("L", (1, 354))
+    tint.putdata([round(215 * (1 - y / 354) ** 1.45) for y in range(354)])
+    canvas.paste("#f0f2df", (0, 0, 1080, 354), tint.resize((1080, 354)))
+    draw, records = ImageDraw.Draw(canvas), []
+    face = ImageFont.truetype(str(font), 120)
+    title = two_lines(copy[0]) if face.getlength(copy[0]) > 960 else copy[:1]
+    title_size = 110 if len(copy) == 3 else 120
+    spacing = 96 if len(copy) == 3 else 109
+    for i, line in enumerate(title):
+        lettering(draw, records, font, line, title_size, (58, 41 + i * spacing), fact_keys, max_width=960)
+    y = 41 + len(title) * spacing + 12
+    for line in copy[1:]:
+        face = ImageFont.truetype(str(font), 44)
+        width = min(964, round(face.getlength(line)) + 62)
+        draw.rounded_rectangle((60, y, 60 + width, y + 49), radius=25, fill=PLUM)
+        lettering(draw, records, font, line, 40, (90, y + 4), fact_keys, CREAM, width - 60)
+        y += 53
+    return canvas, records
+
+
+def browser_photo(role, source, regions, font, copy, fact_keys, background=None):
+    dark = background == "dark" if background else role in {"selling_point", "scene"}
+    canvas = Image.new("RGB", CANVAS, INK if dark else PAPER)
+    draw, records = ImageDraw.Draw(canvas), []
+    color = CREAM if dark else INK
+    lettering(draw, records, font, copy[0], 96, (58, 66), fact_keys, color)
+    for i, line in enumerate(copy[1:]):
+        lettering(draw, records, font, line, 50, (60, 173 + i * 66), fact_keys,
+                  "#dce5cc" if dark else PLUM)
+    top = 270 if len(copy) < 3 else 326
+    if len(regions) == 1:
+        photo = ImageOps.contain(source.crop(regions[0]), (964, 1380 - top), Image.Resampling.LANCZOS)
+        x, y = (1080 - photo.width) // 2, (top + 1380 - photo.height) // 2
+        boxes = [(x, y, x + photo.width, y + photo.height)]
+    else:
+        middle = (top + 1380) // 2
+        boxes = [(58, top, 1022, middle - 10), (58, middle + 10, 1022, 1380)]
+    for region, box in zip(regions, boxes):
+        panel(canvas, source.crop(region), box)
+    return canvas, records, boxes
 
 
 def hero(base, font, copy):
@@ -83,7 +155,7 @@ def scene(facts, font, copy):
                     "sources": [source], "references": ["CATCHMOP 499440403 / 4"]}
 
 
-def dimension_arrow(draw, start, end, value, font, records):
+def dimension_arrow(draw, start, end, value, font, records, fact_keys=("F03",)):
     dx, dy = end[0] - start[0], end[1] - start[1]
     length = hypot(dx, dy)
     ux, uy = dx / length, dy / length
@@ -95,7 +167,43 @@ def dimension_arrow(draw, start, end, value, font, records):
     face = ImageFont.truetype(str(font), 42)
     w = round(face.getlength(value))
     draw.rounded_rectangle((cx - w//2 - 20, cy - 30, cx + w//2 + 20, cy + 30), radius=29, fill=CREAM)
-    lettering(draw, records, font, value, 42, (cx - w//2, cy - 17), ["F03"], PLUM)
+    lettering(draw, records, font, value, 42, (cx - w//2, cy - 17), fact_keys, PLUM)
+
+
+def browser_dimensions(photo, font, copy, fact_keys, primary, labels, lengths, *, diagram=False):
+    canvas = Image.new("RGB", CANVAS, PAPER)
+    draw, records = ImageDraw.Draw(canvas), []
+    lettering(draw, records, font, primary, 138, (54, 64), fact_keys, PLUM, max_width=972)
+    notes = copy.copy()
+    notes.remove(primary)
+    for i, line in enumerate(notes):
+        lettering(draw, records, font, line, 49, (62, 220 + i * 64), fact_keys)
+    if photo is not None:
+        height = 480 if diagram else 1012
+        image = ImageOps.contain(photo, (968, height), Image.Resampling.LANCZOS)
+        x, y = (1080 - image.width) // 2, 348 + (height - image.height) // 2
+        frame = (x, y, x + image.width, y + image.height)
+        canvas.paste(image, (x, y))
+        if not diagram:
+            return canvas, records, [], frame
+
+    # Draw measured spans independently of the product's appearance and pose.
+    longest = max(lengths)
+    span = 360 if diagram else 720
+    center_y = 1090 if diagram else 820
+    spans = [max(1, round(span * float(length / longest))) if longest else 1 for length in lengths]
+    if len(spans) == 2:
+        width, height = spans
+        x, y = (1040 - width) // 2, center_y - height // 2
+        draw.rectangle((x, y, x + width, y + height), fill="#e7eada", outline=INK, width=4)
+        guides = [((x, y + height + 64), (x + width, y + height + 64)),
+                  ((x + width + 64, y), (x + width + 64, y + height))]
+    else:
+        guides = [((168, center_y + (2*i - len(spans) + 1)*100),
+                   (168 + span, center_y + (2*i - len(spans) + 1)*100)) for i, span in enumerate(spans)]
+    for guide, value in zip(guides, labels, strict=True):
+        dimension_arrow(draw, *guide, value, font, records, fact_keys)
+    return canvas, records, guides, None
 
 
 def measured_cloth(facts, font, copy, base, digest):

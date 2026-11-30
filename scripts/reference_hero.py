@@ -88,7 +88,7 @@ def generate_reference(analysis, output, facts_path=DEFAULT_FACTS):
     return submit_reference(payload, output)
 
 
-def submit_reference(payload, output):
+def submit_reference(payload, output, *, basename="hero-base"):
     private = PRIVATE if output.resolve() == OUT.resolve() else PRIVATE / sha(str(output.resolve()).encode())
     private.mkdir(mode=0o700, parents=True, exist_ok=True)
     with request_lock(private / "run.lock"):
@@ -103,9 +103,9 @@ def submit_reference(payload, output):
             if previous["state"] in {"prepared", "awaiting_original_result", "lookup_error", "unconfirmed"}:
                 # An interrupted older request must still be recoverable after a prompt upgrade.
                 return run(output, private, allow_create=False, payload=previous["request"],
-                           expected_ratio=(3, 4), basename="hero-base")
+                           expected_ratio=(3, 4), basename=basename)
             raise ValueError("此目录已有不同参数的请求记录。请在新的 --run-dir 中复用已审核的 analysis 目录。")
-        return run(output, private, allow_create=True, payload=payload, expected_ratio=(3, 4), basename="hero-base")
+        return run(output, private, allow_create=True, payload=payload, expected_ratio=(3, 4), basename=basename)
 
 
 def main():
