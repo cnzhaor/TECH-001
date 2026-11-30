@@ -1,17 +1,143 @@
 import json
 import shutil
 import unittest
+from contextlib import redirect_stderr
+from http.client import HTTPMessage
+from io import BytesIO, StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.error import HTTPError
 from zipfile import ZipFile
 
+from scripts import studio
 from scripts import studio_flow as flow
 from scripts import product_analysis as analysis
 from scripts.collect import save_json
 
 
 class StudioFlowTests(unittest.TestCase):
+    def test_live_photo_selection_tracks_sku_and_retries(self):
+        with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):
+            state = flow.create_sample("rack")
+            d = flow.job(state["id"])
+            answers = [json.dumps([{"index": 12, "reason": "展示置物场景"}]), "[]",
+                       json.dumps([{"index": 99, "reason": "越界"}])]
+            with (patch.object(analysis, "reasoning", side_effect=[(a, {}) for a in answers]) as model,
+                  patch.object(analysis, "client_from"), patch.object(analysis, "model_from")):
+                flow.work(d, state, "collect_recommend", {"offer": flow.RACK_SAMPLE.name, "sku": flow.RACK_SAMPLE_SKU})
+                selected = flow.snapshot(d)
+                self.assertEqual(selected["phase"], "assets")
+                self.assertEqual(selected["selectedDetails"], [12])
+                self.assertEqual(selected["photoReasons"], {"12": "展示置物场景"})
+                prompt, (mime, sheet) = model.call_args.args[2:]
+                self.assertIn(selected["skuName"], prompt)
+                self.assertIn(json.dumps(selected["details"]), prompt)
+                self.assertEqual(mime, "image/jpeg")
+                self.assertTrue(sheet.startswith(b"\xff\xd8"))
+                flow.work(d, selected, "recommend", {"details": [12]})
+                self.assertEqual(flow.snapshot(d)["selectedDetails"], [])
+                flow.work(d, flow.snapshot(d), "recommend", {"details": [3]})
+                failed = flow.snapshot(d)
+                self.assertEqual(failed["selectedDetails"], [3])
+                self.assertIn("无效编号", failed["message"])
+                self.assertEqual(model.call_count, 3)
+
+    def test_recommendations_cover_later_pages_and_limit_final_selection(self):
+        details = list(range(21))
+        batches = []
+        def packet(raw, manifest, sku, batch, **kwargs):
+            batches.extend(batch)
+            return {"fields": {"productName": "商品"}}, b"sheet"
+        def rows(indices):
+            return [{"index": i, "reason": f"图 {i} 的选用理由"} for i in indices]
+        with (patch.object(analysis, "source_packet", side_effect=packet),
+              patch.object(analysis, "ask", side_effect=[rows(range(8)), rows([19, 20]), [20, 7, 19]]) as model):
+            result = analysis.recommend_details(b"", Path("manifest.json"), "sku", details, Path("selection"))
+        self.assertEqual(batches, details)
+        self.assertEqual(list(result), [20, 7, 19])
+        self.assertEqual(model.call_count, 3)
+
+    def test_dimension_photo_decision_in_six_card_plan(self):
+        field = "detailImages[1]"
+        keys = sorted(set.union(*analysis.SIX_ROLES.values()))
+        facts = {key: {"status": "candidate", "sources": [field]} for key in keys}
+        cards = [{"role": role, "factKeys": sorted(topics), "sourceFields": [field],
+                  "photoField": field, "crop": [0, 0, 100, 100]} for role, topics in analysis.SIX_ROLES.items()]
+        measure = next(row for row in cards if row["role"] == "dimensions")
+        state = {"ozonReference": {"library": "test"}, "factKeys": keys}
+        body = {"keys": keys, "cardCount": 6, "designRules": dict.fromkeys(analysis.SIX_ROLES, ""),
+                "photoLayouts": dict.fromkeys(flow.PHOTO_ROLES, "light")}
+        with TemporaryDirectory() as tmp, patch.object(analysis, "storyboard"):
+            d = Path(tmp)
+            save_json(d / "analysis/candidates.json", {"facts": facts})
+            save_json(d / "analysis/input.json", {"images": {field: {}}})
+            measure.pop("crop")
+            save_json(d / "analysis/storyboard.json", {"cards": cards})
+            self.assertEqual(flow.plan(d, state, body)["photos"]["dimensions"], field)
+            measure["photoField"] = None
+            save_json(d / "analysis/storyboard.json", {"cards": cards})
+            self.assertNotIn("dimensions", flow.plan(d, state, body)["photos"])
+            del measure["photoField"]
+            save_json(d / "analysis/storyboard.json", {"cards": cards})
+            with self.assertRaisesRegex(ValueError, "缺少选材结果"):
+                flow.plan(d, state, body)
+
+    def test_stale_workflow_page_cannot_read_or_change_a_task(self):
+        handler = studio.Handler.__new__(studio.Handler)
+        handler.headers = HTTPMessage()
+        handler.headers["Host"] = studio.HOST
+        handler.headers["Origin"] = "http://" + studio.HOST
+        handler.headers["Content-Type"] = "application/json"
+        verified = {"phase": "facts", "verifiedKeys": ["product_type"]}
+        with (patch.object(handler, "send") as send,
+              patch.object(flow, "job") as job,
+              patch.object(flow, "snapshot", return_value=verified)):
+            handler.path = "/"
+            handler.do_GET()
+            self.assertIn(f"/workflow.js?build={studio.BUILD}".encode(), send.call_args.args[1])
+            handler.path = "/flow/" + "a" * 32 + "/state"
+            handler.do_GET()
+            self.assertEqual(send.call_args.args[0], 409)
+            self.assertIn("刷新当前页面", json.loads(send.call_args.args[1])["message"])
+            handler.headers["X-Workbench-Build"] = "old-build"
+            handler.path = "/flow-action"
+            handler.do_POST()
+            self.assertEqual(send.call_args.args[0], 409)
+            job.assert_not_called()
+            handler.headers.replace_header("X-Workbench-Build", studio.BUILD)
+            handler.path = "/flow/" + "a" * 32 + "/state"
+            handler.do_GET()
+            self.assertEqual(send.call_args.args[0], 200)
+            self.assertEqual(json.loads(send.call_args.args[1]), verified)
+            job.reset_mock()
+            with patch.object(studio, "workbench_build", return_value="new-files"):
+                handler.do_GET()
+                self.assertEqual(send.call_args.args[0], 409)
+                self.assertIn("重新启动工作台", json.loads(send.call_args.args[1])["message"])
+                job.assert_not_called()
+
+    def test_launcher_reuses_only_the_current_server_build(self):
+        with (patch("sys.argv", ["studio", "--open"]),
+              patch.object(studio.os, "chdir"),
+              patch.object(studio, "ThreadingHTTPServer", side_effect=OSError),
+              patch.object(studio, "urlopen") as request,
+              patch.object(studio.webbrowser, "open") as launch):
+            request.side_effect = [
+                BytesIO(b'{"build": "old"}'),
+                HTTPError(None, 404, "", None, None),
+                BytesIO(json.dumps({"build": studio.BUILD}).encode()),
+            ]
+            for listener in ("different build", "legacy listener"):
+                with self.subTest(listener=listener), redirect_stderr(StringIO()) as message:
+                    with self.assertRaises(SystemExit) as failure:
+                        studio.main()
+                    self.assertEqual(failure.exception.code, 1)
+                    self.assertIn("请关闭之前的启动窗口", message.getvalue())
+                    launch.assert_not_called()
+            studio.main()
+            launch.assert_called_once_with("http://" + studio.HOST)
+
     def test_import_to_zip_uses_reviewed_inputs(self):
         """Exercise real collection, analysis validation, reviews, rendering and packaging."""
         with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):
@@ -21,12 +147,21 @@ class StudioFlowTests(unittest.TestCase):
             state.update(flow.materialize(d, state, {"offer": "1018002071801", "sku": "6194052738830"}))
             def model(client, model, prompt, *args):
                 file = "planner-run.json" if "俄语套图分镜" in prompt else "vision-run.json"
-                return flow.read(analysis.PILOT / file)["answer"], {"test": True}
+                answer = flow.read(analysis.PILOT / file)["answer"]
+                return answer, {"test": True}
             with patch.object(analysis, "reasoning", model), patch.object(analysis, "client_from"), patch.object(analysis, "model_from"):
-                state.update(flow.extract(d, state, {"details": [20,18,11,14,15]}))
+                state.update(flow.extract(d, state, {"details": [11,14,15,18,20]}))
+                save_json(d / "flow.json", state)
+                visible = flow.snapshot(d)
+                self.assertEqual(set(visible["verifiedKeys"]), {
+                    "product_type", "product_dimensions", "surface_appearance", "usage"
+                })
+                self.assertEqual(visible["facts"]["surface_appearance"]["status"], "candidate")
+                self.assertEqual(visible["facts"], state["facts"])
+                self.assertEqual(visible["facts"]["material_composition"]["status"], "conflict")
                 with self.assertRaises(ValueError):
                     flow.plan(d, state, {"keys": ["appearance"]})
-                state.update(flow.plan(d, state, {"keys": flow.read(analysis.PILOT/"review.json")["approvedKeys"]}))
+                state.update(flow.plan(d, state, {"keys": visible["verifiedKeys"]}))
                 edits = {r["role"]: {"copy": r["copyRu"], "composition": r["compositionZh"],
                          "photo": {"scene":"detailImages[11]", "detail":"detailImages[18]"}.get(r["role"])}
                          for r in flow.read(analysis.PILOT/"storyboard.json")["cards"]}
@@ -35,21 +170,117 @@ class StudioFlowTests(unittest.TestCase):
                     flow.confirm(d, state, {"cards": wrong})
                 self.assertFalse((d / "analysis/storyboard-review.json").exists())
                 self.assertFalse((d / "suite-final/suite.zip").exists())
+                selected = "detailImages[18]"
+                photo_edit = edits["dimensions"] | {"photo": selected, "crop": [0, 5, 100, 48]}
+                edited = flow.confirm(d, state, {"cards": edits | {"dimensions": photo_edit}})
+                measure = next(row for row in edited["cards"] if row["role"] == "dimensions")
+                self.assertEqual(measure["photoField"], selected)
+                self.assertNotIn(selected, measure["sourceFields"])
+                photo_cards, _ = flow.render_photo_cards(
+                    state | edited | {"digest": "hero-digest"}, flow.assets(state),
+                    flow.read(d / "analysis/input.json")["images"],
+                    analysis.PILOT.parent / "reference-generation-v2/hero-base.png",
+                    {"cards": [measure]}, ["03-dimensions.png"])
+                photo_record = photo_cards[0][2]
+                self.assertEqual(photo_record["visualSource"], selected)
+                self.assertEqual(photo_record["imageSha256"], flow.assets(state)[selected]["sha256"])
+                self.assertEqual(photo_record["sources"][0]["path"], selected)
+                self.assertEqual(photo_record["sources"][0]["crop"][0], 0)
+                self.assertGreater(photo_record["sources"][0]["crop"][1], 0)
+                edits["scene"]["crop"] = [0, 0, 100, 100]
                 state.update(flow.confirm(d, state, {"cards": edits}))
-            def provider(payload, output):
-                shutil.copytree(analysis.PILOT.parent/"reference-generation-v2", output)
-                report = flow.read(output/"result.json")
-                save_json(output/"result.json", dict(report, request=payload))
+                self.assertNotIn("scene", state["photoCrops"])
+            files = ["01-product.png", *flow.FILES[1:]]
+            calls = []
+            def provider(payload, output, *, basename):
+                calls.append((output.name, payload["prompt"]))
+                if output.name == "detail-0":
+                    save_json(output/"result.json", {"state": "failed", "request": payload})
+                    return False
+                if output.name == "scene-0" and not output.exists():
+                    save_json(output/"result.json", {"state": "awaiting_original_result", "request": payload})
+                    return False
+                from PIL import Image, ImageDraw
+                output.mkdir(parents=True, exist_ok=True)
+                file = basename + ".png"
+                visual = Image.new("RGB", (360, 480), (100, 30 * len(calls), 50))
+                draw = ImageDraw.Draw(visual)
+                for x in range(0, visual.width, 12):
+                    draw.line((x, 0, x, visual.height), fill="white", width=2)
+                visual.save(output / file)
+                save_json(output/"result.json", dict(request=payload, state="delivered", file=file,
+                                                     sha256=flow.sha((output/file).read_bytes())))
                 return True
-            with patch.object(flow, "submit_reference", provider):
+            translated = {r["role"]: "Use the approved SKU shape in soft light." for r in state["cards"]}
+            with patch.object(flow, "submit_reference", provider), patch.object(analysis, "ask", return_value=translated):
                 state.update(flow.generate(d, state, {}))
-            with self.assertRaises(ValueError):
-                flow.render(d, state, {"digest":"wrong"})
-            self.assertEqual(flow.render(d, state, {"digest":state["digest"]})["phase"], "done")
-            with ZipFile(d/"suite-final/suite.zip") as z:
-                self.assertEqual(set(z.namelist()), {*flow.FILES, "overview.png", "suite-manifest.json"})
+                self.assertEqual(state["phase"], "failed")
+                self.assertEqual(state["failedCard"], "detail")
+                state.update(flow.retry_cards(d, state, {}))
+                self.assertEqual(state["phase"], "pending")
+                self.assertEqual(len(state["cardDigests"]), 3)
+                state.update(flow.generate(d, state, {}))
+            self.assertEqual([c[0] for c in calls], ["hero-0", "detail-0", "detail-1", "dimensions-0", "scene-0", "scene-0"])
+            self.assertEqual(len({c[1] for c in calls}), 4)
+            for role, prompt in calls:
+                self.assertNotRegex(prompt, r"[\u3400-\u9fff]")
+                row = next(row for row in state["cards"] if row["role"] == role.rsplit("-", 1)[0])
+                self.assertIn(row["copyRu"], prompt)
+            self.assertEqual(state["phase"], "done")
+            save_json(d / "flow.json", state)
+            first_suite = flow.ensure_suite(d, state)
+            with patch.object(flow, "RENDER_BUILD", "updated-layout"), patch.object(flow, "submit_reference") as request:
+                handler = studio.Handler.__new__(studio.Handler)
+                handler.headers = {"Host": studio.HOST, "X-Workbench-Build": studio.BUILD}
+                handler.path = f"/flow/{state['id']}/state"
+                with patch.object(handler, "send") as send:
+                    handler.do_GET()
+                    self.assertEqual(send.call_args.args[0], 200)
+                    version = json.loads(send.call_args.args[1])["suiteVersion"]
+                    self.assertNotEqual(version, first_suite.name)
+                    handler.path = f"/flow/{state['id']}/suite.zip"
+                    handler.do_GET()
+                    self.assertEqual(send.call_args.args[0], 200)
+                    suite = d / "suites" / version
+                    self.assertEqual(send.call_args.args[1], (suite / "suite.zip").read_bytes())
+                request.assert_not_called()
+            self.assertTrue((first_suite / "suite.zip").is_file())
+            with ZipFile(suite / "suite.zip") as z:
+                self.assertEqual(set(z.namelist()), {*files, "overview.png", "suite-manifest.json"})
                 manifest=json.loads(z.read("suite-manifest.json"))
+                self.assertEqual(manifest["renderBuild"], "updated-layout")
+                self.assertNotIn("chineseOCR", manifest)
+                self.assertNotIn("font", manifest)
                 self.assertEqual([(c["width"], c["height"]) for c in manifest["cards"]], [(1080,1440)]*4)
+                hero, detail, dimensions, scene = manifest["cards"]
+                self.assertEqual({card["visualSource"] for card in manifest["cards"]}, {"generated"})
+                self.assertEqual(len({card["imageSha256"] for card in manifest["cards"]}), 4)
+                self.assertEqual(detail["sources"][-1]["path"], "detailImages[18]")
+                self.assertEqual(scene["sources"][-1]["path"], "detailImages[11]")
+                self.assertIn("25 × 25 см", dimensions["approvedCopy"])
+                from PIL import Image, ImageChops
+                for card in manifest["cards"]:
+                    role = card["role"]
+                    folder = d / "card-generations" / state["cardBatch"] / f"{role}-{state['cardAttempts'].get(role, 0)}"
+                    with Image.open(folder / "visual.png") as visual, Image.open(BytesIO(z.read(card["file"]))) as final:
+                        expected = visual.resize((1080, 1440), Image.Resampling.LANCZOS)
+                        self.assertIsNone(ImageChops.difference(final, expected).getbbox())
+
+    def test_manual_crop_only_narrows_reviewed_photo_regions(self):
+        digest = "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe"
+        self.assertEqual(flow.layout.photo_regions(digest, (790, 1474), [0, 35, 100, 100]),
+                         ((29, 515, 760, 891), (29, 960, 760, 1370)))
+        self.assertEqual(flow.layout.photo_regions(digest, (790, 1474), [0, 0, 100, 20]),
+                         flow.layout.PHOTO_REGIONS[digest])
+        self.assertEqual(flow.layout.photo_regions("other", (790, 1474), [0, 35, 100, 100]),
+                         ((0, 515, 790, 1474),))
+
+    def test_reference_review_requires_the_same_sku_and_each_fact_source(self):
+        packet = flow.read(analysis.PILOT / "input.json")
+        packet["images"]["detailImages[18]"]["sha256"] = "changed"
+        verified, _ = analysis.reviewed_reference(packet)
+        self.assertEqual(set(verified), {"product_type", "product_dimensions", "usage"})
+        self.assertEqual(analysis.reviewed_reference(packet | {"skuId": "6194052738831"}), ({}, None))
 
     def test_out_of_order_or_stale_action_is_rejected(self):
         with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):
@@ -57,3 +288,21 @@ class StudioFlowTests(unittest.TestCase):
             for action, rev in [("generate", 0), ("collect", 7)]:
                 with self.assertRaises(ValueError):
                     flow.step(flow.job(s["id"]), action, {"revision": rev})
+
+    def test_combined_action_validates_before_billing_and_keeps_approved_edits(self):
+        with TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            board = {"phase": "board", "revision": 2}
+            with patch.object(flow, "confirm", side_effect=ValueError("尺寸错误")), patch.dict(flow.OPS) as ops:
+                with patch.dict(ops, {"generate": unittest.mock.Mock()}):
+                    flow.work(d, dict(board), "confirm_generate", {})
+                    ops["generate"].assert_not_called()
+                    self.assertEqual(flow.read(d / "flow.json")["phase"], "board")
+            with patch.object(flow, "confirm", return_value={"phase": "planned", "photos": {"scene": "edited"}}):
+                def generate(d, state, body):
+                    self.assertEqual(flow.read(d / "flow.json")["photos"], {"scene": "edited"})
+                    raise ValueError("请检查额度")
+                with patch.dict(flow.OPS, {"generate": generate}):
+                    flow.work(d, dict(board), "confirm_generate", {})
+                    saved = flow.read(d / "flow.json")
+                    self.assertEqual((saved["phase"], saved["message"]), ("planned", "请检查额度"))

@@ -7,23 +7,33 @@ const node = (tag, text, cls) => {
 };
 const $ = id => document.getElementById(id);
 const panel = $("workspace");
+const build = new URL(document.currentScript.src).searchParams.get("build");
 const topics = {product_type:"商品品类", appearance:"外观", product_dimensions:"本体尺寸",
   surface_appearance:"表面与细节", usage:"用途", material_composition:"材质成分",
   pack_quantity:"包装数量", performance_claims:"性能声明"};
-const roleNames = {hero:"主图",detail:"细节图",dimensions:"尺寸图",scene:"场景图"};
+const roleNames = {product:"商品全貌图",hero:"商品全貌图",detail:"细节图",selling_point:"卖点图",function:"功能图",dimensions:"尺寸图",scene:"场景图"};
+const photoRoles = ["detail","selling_point","function","scene"];
 const phases = [["导入商品",["import"]],["选 SKU 与实拍",["select","assets"]],["核对事实",["facts"]],
-  ["审核分镜",["board","planned"]],["核对底图",["pending","review"]],["下载",["done"]]];
+  ["Ozon 参考与规则",["references"]],["审核分镜",["board","planned"]],
+  ["逐图生成",["pending","failed"]],["下载",["done"]]];
 let state = null, working = false, poll, configuration = {};
 const media = name => "/flow/"+state.id+"/"+name;
 const msg = value => { $("feedback").textContent = value; };
 async function api(path, data) {
-  const options = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"},
-    body: data instanceof File ? data : JSON.stringify(data)};
+  const headers = {"X-Workbench-Build": build};
+  const options = {headers};
+  if (data !== undefined) {
+    headers["Content-Type"] = "application/json";
+    options.method = "POST";
+    options.body = data instanceof File ? data : JSON.stringify(data);
+  }
   const r = await fetch(path, options);
   const json = await r.json().catch(() => ({}));
+  if (r.status === 409) throw new WorkbenchUpdated(json.message);
   if (!r.ok) throw Error(json.message || "无法完成请求，请检查工作台连接。");
   return json;
 }
+class WorkbenchUpdated extends Error {}
 function add(tag, text, parent=panel) { const el = node(tag,text); parent.append(el); return el; }
 function button(text, fn, secondary=false, parent=panel) {
   const b = node("button",text,"button "+(secondary?"secondary":"primary"));
@@ -50,12 +60,15 @@ function photo(path, title, parent) {
 }
 function adopt(s) {
   state=s; history.replaceState(null,"","#"+s.id);
-  localStorage.setItem("tech001-flow",s.id); draw();
+  draw();
 }
 const step = async (action, data={}) => adopt(await api("/flow-action",{id:state.id,revision:state.revision,action,...data}));
 async function refresh() {
   try { adopt(await api(media("state"))); }
-  catch(e) { msg(e.message+" 正在重新连接。"); poll=setTimeout(refresh,2200); }
+  catch(e) {
+    if (e instanceof WorkbenchUpdated) { msg(e.message); return; }
+    msg(e.message+" 正在重新连接。"); poll=setTimeout(refresh,2200);
+  }
 }
 function back() {button("返回上一步调整",()=>step("back"),true);}
 function newImport() {
@@ -80,9 +93,9 @@ function importUI() {
   field.onchange=()=>run(async()=>{ const f=field.files[0]; if(!f)return;
     if(f.size>4*1024*1024)throw Error("文件超过 4 MiB，请按商品分别导出。");
     adopt(await api("/import",f)); });
-  button("用示例商品开始",async()=>adopt(await api("/import-sample",{})),true,actions);
-  const last=localStorage.getItem("tech001-flow");
-  if(last)button("继续上次流程",async()=>adopt(await api("/flow/"+last+"/state")),true,actions);
+  button("用滤水架示例开始",async()=>adopt(await api("/import-sample",{sample:"rack"})),true,actions);
+  button("用洗碗巾示例开始",async()=>adopt(await api("/import-sample",{sample:"dishcloth"})),true,actions);
+
 }
 function selectUI() {
   add("h2","选择商品和规格");
@@ -92,98 +105,300 @@ function selectUI() {
   function update(){sku.replaceChildren(); for(const v of available[offer.selectedIndex].skus)
     sku.add(new Option(v.name+" · "+v.id,v.id));}
   offer.onchange=update; update();
-  button("确认 SKU 并读取素材",()=>step("collect",{offer:offer.value,sku:sku.value}));
+  if (Array.from(sku.options).some(option => option.value === state.preferredSku)) {
+    sku.value = state.preferredSku;
+  }
+  button("确认 SKU 并让 AI 选图",()=>billed("将当前规格实拍和可用详情图提交给视觉模型选图，使用推理额度。继续吗？",
+    "reason",()=>step("collect_recommend",{offer:offer.value,sku:sku.value})));
+  button("手动选择实拍",()=>step("collect",{offer:offer.value,sku:sku.value}),true);
 }
 function assetsUI() {
   add("h2","选择同款实拍");
-  add("p","已取得 "+state.downloaded+" / "+state.total+" 个素材。规格实拍已选，请再选 1 至 8 张能说明细节、尺寸和用途的详情图。");
+  add("p","已取得 "+state.downloaded+" / "+state.total+" 个素材。"+
+    (state.photoReasons ? "AI 推荐了 "+Object.keys(state.photoReasons).length+" 张详情图，可调整勾选后继续。" :
+      "可让 AI 对照规格实拍选图，也可手动勾选 1 至 8 张详情图。"));
   const grid=add("div",null); grid.className="flow-pics"; photo(media("sku"),"规格实拍",grid);
   const chosen=new Set();
+  const defaults = state.selectedDetails || [];
   for(const i of state.details) {
     const tile=add("div",null,grid); photo(media("detail-"+i),"详情图 "+i,tile);
     const label=add("label",null,tile), c=add("input",null,label); c.type="checkbox"; label.append("采用此图");
-    if(state.offer==="1018002071801" && state.sku==="6194052738830" && [20,18,11,14,15].includes(i)){
-      c.checked=true; chosen.add(i);}
+    if(defaults.includes(i)){c.checked=true; chosen.add(i);}
     c.onchange=()=>{if(c.checked)chosen.add(i);else chosen.delete(i);};
+    if(state.photoReasons?.[i]) add("small",state.photoReasons[i],tile);
   }
-  button("分析所选实拍",()=>{
+  if(state.details.length) button(state.photoReasons ? "让 AI 重新选图" : "让 AI 选图",()=>billed(
+    "将本次规格实拍和详情图提交给视觉模型，用新的推荐更新勾选。继续吗？","reason",
+    ()=>step("recommend",{details:[...chosen]})),true);
+  button("按默认规则自动生成",()=>{
+    if(chosen.size<1||chosen.size>8) throw Error("请选择 1 至 8 张详情图。");
+    checkConnection("image");
+    return billed("将所选 SKU 资料、实拍与图库分析提交给模型，自动选参考并逐张生成六张独立构图的图片，每张使用生图额度。继续吗？",
+      "reason",()=>step("auto_generate",{details:[...chosen]}));
+  });
+  button("分步分析与调整",()=>{
     if(chosen.size<1||chosen.size>8)throw Error("请选择 1 至 8 张详情图。");
     return billed("将所选实拍和商品字段发给推理模型，使用测试额度。继续吗？","reason",
       ()=>step("analyze",{details:[...chosen]}));
   });
 }
 function factsUI() {
-  add("h2","核对候选事实"); add("p","对照拼图与原始字段，勾选有直接依据的事实。");
+  add("h2","核对商品事实");
+  add("p","本次 AI 分析中有直接依据的候选项已预选。可查看原始证据，取消不适用的结论。");
   const evidence=add("details",null); add("summary","查看编号实拍与原始字段",evidence);
   photo(media("sheet"),"模型实际读取的实拍拼图",evidence);
   for(const [k,v] of Object.entries(state.fields)) add("p",k+" · "+v,evidence);
-  const keys=new Set();
+  const verified = new Set(state.verifiedKeys);
+  const keys = new Set(verified);
   for(const [k,r] of Object.entries(state.facts)) {
     const l=add("label",null); l.className="flow-row";
     const c=add("input",null,l); c.type="checkbox"; c.disabled=r.status!=="candidate" ||
         ["material_composition","pack_quantity","performance_claims"].includes(k);
-    c.onchange=()=>{if(c.checked)keys.add(k);else keys.delete(k);};
-    l.append(topics[k]+" · "+({candidate:"待核对",unknown:"未知",conflict:"证据冲突",unverified:"未核实"}[r.status]));
+    c.checked = verified.has(k);
+    const title = add("span", null, l);
+    const updateTitle = () => {
+      const status = verified.has(k) || c.checked ? "已核实" :
+        {candidate:"待核对",unknown:"未知",conflict:"证据冲突",unverified:"未核实"}[r.status];
+      title.textContent = topics[k]+" · "+status;
+    };
+    updateTitle();
+    c.onchange=()=>{if(c.checked)keys.add(k);else keys.delete(k);updateTitle();};
     add("p",r.value,l); add("small","依据 "+r.sources.join(" / "),l);
   }
-  button("采用勾选事实并生成俄语分镜",()=>billed("把核准的事实发给推理模型生成俄语分镜，使用测试额度。继续吗？",
-    "reason",()=>step("plan",{keys:[...keys]}))); back();
+  button("采用勾选事实并从题包图库选参考",()=>billed("将本次选用的商品事实和题包图库的设计观察提交给推理模型，使用测试额度。继续吗？","reason",()=>step("references",{keys:[...keys]}))); back();
+}
+function sourceLink(label, url, parent) {
+  const source = link(label, url, parent);
+  source.target = "_blank"; source.rel = "noopener";
+}
+function referenceImage(caseInfo, image, parent) {
+  const caption = caseInfo.name+" · 图 "+image.number;
+  photo("/ozon-previews/"+caseInfo.id+"-"+image.number+".jpg",caption,parent);
+  sourceLink("查看 Ozon 原图",image.imageUrl,parent);
+}
+function chosenReference(design, role, parent) {
+  const selected = design?.selections?.[role];
+  if (!selected) return;
+  referenceImage(selected, selected, parent);
+  sourceLink(selected.name,selected.productUrl,parent);
+  add("p",selected.observation,parent);
+  add("p","采用理由 · "+selected.reason,parent);
+  if(selected.replacementReason) sourceLink("题包原链接 · "+selected.originalName,selected.originalUrl,parent);
+}
+function referenceLibrary(parent) {
+  const group=add("details",null,parent);
+  add("summary","浏览题包参考库（10 套）",group);
+  group.ontoggle=async()=>{
+    if(!group.open || group.dataset.loaded) return;
+    group.dataset.loaded="1";
+    try {
+      const catalog=await api("/ozon-library");
+      for(const item of catalog) {
+        const entry=add("details",null,group);
+        add("summary",item.name+" · "+item.images.length+" 张",entry);
+        add("p",item.summary,entry);
+        sourceLink("Ozon 商品页",item.productUrl,entry);
+        if(item.replacementReason) {
+          add("p",item.replacementReason,entry);
+          sourceLink("题包原链接 · "+item.originalName,item.originalUrl,entry);
+        }
+        const gallery=add("div",null,entry); gallery.className="flow-pics";
+        for(const image of item.images) {
+          const tile=add("div",null,gallery);
+          referenceImage(item,image,tile); add("p",image.observation,tile);
+        }
+      }
+    } catch(e) { delete group.dataset.loaded; msg(e.message); }
+  };
+}
+function referenceUI() {
+  add("h2","Ozon 参考与生图规则");
+  const reference = state.ozonReference;
+  referenceLibrary(panel);
+  if (!reference?.selections) {
+    add("p","请返回事实页，按本次商品从题包图库选择参考。");
+    back(); return;
+  }
+  const form = add("fieldset", null);
+  add("legend","本次商品的生图规则",form);
+  const rules = {}, layouts = {};
+  for (const [role, name] of Object.entries(roleNames)) {
+    if (!reference.selections[role]) continue;
+    const group=add("fieldset",null,form); add("legend",name,group);
+    chosenReference(reference,role,group);
+    const rule = add("textarea",null,add("label",name+"生图规则",group));
+    rule.value = reference?.rules?.[role] || "";
+    rule.maxLength = 1000;
+    rules[role] = rule;
+    if (photoRoles.includes(role)) {
+      const tone = selectList(name+"画布",[["light","浅色"],["dark","深色"]],group);
+      tone.value = reference?.photoLayouts?.[role] || (["selling_point","scene"].includes(role) ? "dark" : "light");
+      layouts[role] = tone;
+    }
+  }
+  button("保存规则并生成俄语分镜",()=>billed("将核实事实和生图规则提交给推理模型，使用测试额度。继续吗？",
+    "reason",()=>step("plan",{
+      keys:state.factKeys, cardCount:6,
+      designRules:Object.fromEntries(Object.entries(rules).map(([role,input])=>[role,input.value])),
+      photoLayouts:Object.fromEntries(Object.entries(layouts).map(([role,input])=>[role,input.value]))
+    })));
+  back();
+}
+function photoControl(role, select, group) {
+  const preview = add("canvas", null, group);
+  preview.setAttribute("aria-label", "生图参考区域预览");
+  preview.style.maxWidth = "100%";
+  const editor = add("details", null, group);
+  add("summary", "调整生图参考区域", editor);
+  const hint = add("p", null, editor);
+  const full = [0, 0, 100, 100];
+  const edges = ["左边界", "上边界", "右边界", "下边界"].map(name => {
+    const input = add("input", null, add("label", name, editor));
+    input.type = "number"; input.min = "0"; input.max = "100";
+    return input;
+  });
+  let source, known;
+  const bounds = () => edges.map(input => input.valueAsNumber);
+  const paint = () => {
+    if (!source?.naturalWidth) return;
+    const {naturalWidth:w, naturalHeight:h} = source;
+    const values = bounds();
+    const valid = values.every(v => Number.isInteger(v) && v >= 0 && v <= 100) &&
+      values[2] - values[0] >= 5 && values[3] - values[1] >= 5;
+    const available = known || [[0,0,w,h]];
+    let regions = available;
+    if (editor.open && valid) {
+      const [left, top, right, bottom] = values.map((edge,i) => Math.floor(edge * (i % 2 ? h : w) / 100));
+      const intersections = available.map(([x0,y0,x1,y1]) => [
+        Math.max(left, x0), Math.max(top, y0), Math.min(right, x1), Math.min(bottom, y1)
+      ]).filter(([x0,y0,x1,y1]) => x1-x0 >= Math.max(1,Math.floor(w/20)) &&
+                                   y1-y0 >= Math.max(1,Math.floor(h/20)));
+      if (intersections.length) regions = intersections;
+    }
+    const thumbnails = regions.map(([x,y,right,bottom]) => {
+      const width = right-x, height = bottom-y;
+      const scale = Math.min(300/width,160/height);
+      return {x,y,width,height, dw:Math.round(width*scale), dh:Math.round(height*scale)};
+    });
+    preview.width = 300;
+    preview.height = thumbnails.reduce((height, item) => height + item.dh + 6, 0) - 6;
+    const ctx = preview.getContext("2d");
+    let y = 0;
+    for (const item of thumbnails) {
+      ctx.drawImage(source,item.x,item.y,item.width,item.height,(300-item.dw)/2,y,item.dw,item.dh);
+      y += item.dh + 6;
+    }
+  };
+  select.onchange = () => {
+    editor.hidden = preview.hidden = !select.value;
+    if (!select.value) {
+      source = null;
+      return;
+    }
+    known = role === "dimensions" ? null : state.photoRegions?.[select.value];
+    hint.textContent = known ? "边界只在已核验的实拍区域内生效。" :
+      "预览中如有供应商文案或标记，调整百分比边界，只保留实拍。";
+    const saved = state.photoCrops?.[role];
+    const crop = saved?.field === select.value && saved.bounds.some((edge,i) => edge !== full[i]) ?
+      saved.bounds : null;
+    edges.forEach((input,i) => { input.value = (crop || full)[i]; });
+    editor.open = Boolean(crop) || !known;
+    source = new Image();
+    source.onload = paint;
+    source.src = select.value === state.skuField ? media("sku") : media("detail-"+select.value.match(/\d+/)[0]);
+  };
+  edges.forEach(input => { input.oninput = paint; });
+  editor.ontoggle = paint;
+  select.onchange();
+  return () => {
+    const values = bounds();
+    return select.value && editor.open && values.some((edge,i) => edge !== full[i]) ? values : null;
+  };
 }
 function boardUI() {
-  add("h2","审核四张卡的分镜"); add("p","修改俄语文案和构图，选定细节与场景的证据图。");
+  add("h2","审核套图分镜"); add("p","默认使用建议文案与取材，需要时可展开调整。");
+  const editor=add("details",null);
+  add("summary","查看或调整分镜与实拍",editor);
   const controls={};
   for(const r of state.cards) {
-    const group=add("fieldset",null); add("legend",roleNames[r.role],group);
+    const group=add("fieldset",null,editor); add("legend",roleNames[r.role],group);
     const copy=add("textarea",null,add("label","俄语文案",group)); copy.value=r.copyRu;
     const comp=add("textarea",null,add("label","构图说明",group)); comp.value=r.compositionZh;
     add("small","依据 "+r.sourceFields.join(" / "),group);
-    let p=null;
-    if(["detail","scene"].includes(r.role)){
-      const opts=state.options[r.role]; p=selectList("采用的实拍",opts.map(k=>[k,k]),group);
-      p.value=r.sourceFields.find(k=>opts.includes(k)&&k.startsWith("detailImages")) || opts[0] || "";
+    chosenReference(state.ozonReference,r.role,group);
+    const rule = state.ozonReference?.rules?.[r.role];
+    if (rule) add("p",rule,group);
+    let p=null, crop=()=>null;
+    if(r.role === "dimensions"){
+      add("p","选择能看清完整测量部位的同款实拍，或按核准数值绘制尺寸示意图。",group);
+      const opts=state.options.dimensions || [];
+      p=selectList("尺寸图素材",[["","独立尺寸示意图"],...opts.map(k=>[k,k])],group);
+      p.value=state.photos?.dimensions || "";
+      crop=photoControl(r.role,p,group);
+    }else if(photoRoles.includes(r.role)){
+      const opts=state.options[r.role]; p=selectList("生图参考实拍",opts.map(k=>[k,k]),group);
+      const saved = state.photos?.[r.role];
+      p.value = opts.includes(saved) && r.sourceFields.includes(saved) ? saved :
+        r.sourceFields.find(k=>opts.includes(k)&&k.startsWith("detailImages")) || opts[0] || "";
       if(opts.length){
-        const f=add("img",null,group); f.className="flow-thumb";
-        p.onchange=()=>{f.src=p.value===state.skuField?media("sku"):media("detail-"+p.value.match(/\d+/)[0]);}; p.onchange();
+        crop=photoControl(r.role,p,group);
       }else add("p","本项缺少已核实的实拍，请返回选材。",group);
     }
-    controls[r.role]=()=>({copy:copy.value,composition:comp.value,photo:p?.value});
+    controls[r.role]=()=>({copy:copy.value,composition:comp.value,photo:p?.value,crop:crop()});
   }
-  button("确认分镜",()=>step("confirm",{cards:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v()]))})); back();
+  button("按分镜生成整套图片",()=>billed(`将按分镜分别生成 ${state.cards.length} 张图，每张使用生图额度。继续吗？`,"image",
+    ()=>step("confirm_generate",{cards:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v()]))}))); back();
 }
 function plannedUI() {
-  add("h2","生成主图底图"); add("p",state.cards[0].compositionZh);
-  add("p","模型使用所选 SKU 的实拍和核准的细节参考，生成一张无字底图。四图排版使用审核后的俄语文案。");
-  button("在线生成一张底图",()=>billed("本次将向生图模型提交商品参考图和构图说明，使用测试额度。继续吗？","image",()=>step("generate"))); back();
+  add("h2","按分镜逐图生成");
+  add("p",state.cards.map(row=>roleNames[row.role]).join("、"));
+  button("生成整套图片",()=>billed(`将分别生成 ${state.cards.length} 张图，每张使用生图额度。继续吗？`,
+    "image",()=>step("generate"))); back();
 }
-function reviewUI(){
-  add("h2","核对主图底图"); add("p","检查形状、颜色、印花比例和额外物件。");
-  const grid=add("div",null); grid.className="image-pair studio-pair";
-  photo(media("sku"),"SKU 实拍",grid); const img=photo(media("base"),"本次生成",grid);
-  const approve=button("核对通过，生成四张图",()=>step("render",{digest:state.digest}));
-  approve.disabled=!img.complete || !img.naturalWidth;
-  img.onload=()=>approve.disabled=false;
-  button("弃用此底图并调整分镜",async()=>{await step("discard");},true);
+function generationUI() {
+  const complete=Object.keys(state.cardDigests || {}).length;
+  add("h2",state.currentCard || "逐图生成");
+  add("p",`已生成 ${complete} / ${state.cards.length} 张`);
+  if (state.phase === "failed") {
+    button("重试失败图并继续",()=>billed("将重新提交失败图位，并继续生成余下图位。继续吗？",
+      "image",()=>step("retry_cards")));
+  } else {
+    button("继续本次生成",()=>step("recover"));
+    if (state.autoRecover) poll=setTimeout(()=>run(()=>step("recover")),15000);
+  }
+  back();
 }
 function doneUI(){
   add("h2","本次商品套图");
-  const dl=link("下载整套 ZIP",media("suite.zip")); dl.download="商品套图.zip"; dl.className="button primary";
+  add("p",state.suiteCards.length+" 张图片已生成，可逐张预览或下载整套。");
+  if (state.ozonReference?.productUrl) {
+    const source = link("Ozon 参考 · "+state.ozonReference.name,state.ozonReference.productUrl);
+    source.target="_blank"; source.rel="noopener";
+  }
+  const artifact = file => media(file) + "?version=" + state.suiteVersion;
+  const dl=link("下载整套 ZIP",artifact("suite.zip")); dl.download="商品套图.zip"; dl.className="button primary";
   const grid=add("div",null); grid.className="gallery";
-  ["01-hero.png","02-detail.png","03-dimensions.png","04-dishes.png"].forEach((file,i)=>{
-    const box=add("article",null,grid); photo(media(file),Object.values(roleNames)[i],box);
-    link("下载 PNG",media(file),box).download=file;
-  });
+  for (const {file,role} of state.suiteCards) {
+    const box=add("article",null,grid); photo(artifact(file),roleNames[role],box);
+    link("下载 PNG",artifact(file),box).download=file;
+    if(state.ozonReference?.selections?.[role]) {
+      const compare=add("details",null,box); add("summary","对照所选参考图",compare);
+      chosenReference(state.ozonReference,role,compare); add("p",state.ozonReference.rules[role],compare);
+    }
+  }
 }
 function draw(){
   clearTimeout(poll); panel.replaceChildren(); const phase=state?.phase||"import";
   $("steps").replaceChildren(...phases.map(([name,items])=>{const n=node("span",name); if(items.includes(phase))n.setAttribute("aria-current","step");return n;}));
   panel.setAttribute("aria-busy",String(!!state?.busy));
   msg(state?.message||"");
-  if(state?.busy){add("h2","正在"+({select:"读取商品实拍",assets:"分析商品事实",facts:"生成俄语分镜",board:"保存复核记录",
-    planned:"生成主图底图",pending:"查询原任务",review:"处理本次底图"}[phase]||"处理")); add("p","进度会自动更新。");
+  if(state?.busy){add("h2",state.activeAction === "recommend" ? "AI 正在对照规格实拍挑选详情图" : "正在"+({select:"读取商品实拍",assets:"分析商品事实",facts:"从题包图库选择参考",
+    references:"生成俄语分镜",board:"校验分镜",
+    planned:"准备逐图生成",pending:state.currentCard || "逐图生成"}[phase]||"处理")); add("p","进度会自动更新。");
     poll=setTimeout(refresh,1000);return;}
   if(state?.skuName) add("small",state.skuName+" · SKU "+state.sku);
-  ({import:importUI,select:selectUI,assets:assetsUI,facts:factsUI,board:boardUI,planned:plannedUI,
-    pending:()=>{add("h2","底图等待交付");button("查询原任务",()=>step("recover"));},review:reviewUI,done:doneUI})[phase]();
+  ({import:importUI,select:selectUI,assets:assetsUI,facts:factsUI,references:referenceUI,board:boardUI,planned:plannedUI,
+    pending:generationUI,failed:generationUI,done:doneUI})[phase]();
   if(state)button("导入另一份商品",newImport,true);
 }
 async function config(){

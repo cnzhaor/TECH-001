@@ -10,7 +10,9 @@ import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 
 from .collect import save_json, sha
 from .final_suite import render_run
@@ -28,6 +30,19 @@ CARDS = ("01-hero.png", "02-detail.png", "03-dimensions.png", "04-dishes.png")
 SKU_PHOTO = "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg"
 lock = threading.Lock()
 active = None
+
+
+WORKFLOW_HTML = (ROOT / "demo/workflow.html").read_bytes()
+WORKFLOW_JS = (ROOT / "demo/workflow.js").read_bytes()
+BUILD_SOURCES = (*flow.RENDER_SOURCES, ROOT / "scripts/studio.py", ROOT / "demo/workflow.html",
+                 ROOT / "demo/workflow.js", ROOT / "scripts/ozon_library.py", flow.ozon_library.CATALOG)
+
+
+def workbench_build():
+    return sha("\n".join(sha(path.read_bytes()) for path in BUILD_SOURCES).encode("ascii"))
+
+
+BUILD = workbench_build()
 
 
 def read(path):
@@ -156,10 +171,30 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def current_backend(self):
+        if workbench_build() == BUILD:
+            return True
+        self.send(409, json.dumps({
+            "message": "工作台代码已更新。请重新启动工作台，再打开当前任务。",
+        }).encode())
+        return False
+
+    def current_workflow_page(self):
+        if not self.current_backend():
+            return False
+        if self.headers.get("X-Workbench-Build") == BUILD:
+            return True
+        self.send(409, json.dumps({
+            "message": "工作台已更新。请刷新当前页面后继续，已保存的任务会保留。",
+        }).encode())
+        return False
+
     def do_GET(self):
         if self.headers.get("Host") != HOST:
             return self.send_error(403)
         route = urlsplit(self.path).path
+        if route == "/version":
+            return self.send(200, json.dumps({"build": BUILD}).encode())
         if route == "/configuration":
             config = read_env(Path(".env"))
             return self.send(200, json.dumps({"reason": all(config.get(k) for k in
@@ -169,16 +204,43 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 snapshot = state()
             return self.send(200, json.dumps(snapshot).encode())
-        files = {"/": Path("demo/workflow.html"), "/workflow.js": Path("demo/workflow.js"),
-                 "/quick": Path("demo/studio.html"), "/studio.js": Path("demo/studio.js"),
+        if route in ("/", "/quick"):
+            html = WORKFLOW_HTML.replace(b"__BUILD__", BUILD.encode("ascii"))
+            return self.send(200, html, "text/html; charset=utf-8")
+        if route == "/workflow.js":
+            return self.send(200, WORKFLOW_JS, "text/javascript; charset=utf-8")
+        files = {"/studio.js": Path("demo/studio.js"),
                  "/style.css": Path("demo/style.css"), "/sku.jpeg": Path("samples/1688/images") / SKU_PHOTO}
         path = files.get(route)
+        preview = re.fullmatch(r"/ozon-previews/(\d+-\d+\.jpg)", route)
+        if preview:
+            path = ROOT / "evidence/ozon-previews" / preview[1]
+        if route == "/ozon-library":
+            path = flow.ozon_library.CATALOG
         full = re.fullmatch(r"/flow/([0-9a-f]{32})/([\w.\-]+)", route)
         if full:
+            name = full[2]
+            if name == "state" and not self.current_workflow_page():
+                return
             try:
                 d = flow.job(full[1])
                 status = flow.snapshot(d)
-                name = full[2]
+                if status["phase"] == "done" and (name == "state" or name in flow.ARTIFACT_FILES):
+                    if name != "state" and not self.current_backend():
+                        return
+                    try:
+                        suite = flow.ensure_suite(d, status)
+                    except (ValueError, KeyError, OSError):
+                        return self.send(422, json.dumps({
+                            "message": "当前套图无法导出。请检查原任务已审核的底图和素材。",
+                        }).encode())
+                    if name != "state":
+                        path = suite / name
+                    else:
+                        status["suiteVersion"] = suite.name
+                        manifest = flow.read(suite / "suite-manifest.json")
+                        status["suiteCards"] = [{"file": card["file"], "role": card["role"]}
+                                                for card in manifest["cards"]]
                 if name == "state":
                     return self.send(200, json.dumps(status).encode())
                 if name == "sheet":
@@ -188,8 +250,6 @@ class Handler(BaseHTTPRequestHandler):
                 elif name == "sku" or re.fullmatch(r"detail-\d+", name):
                     field = status["skuField"] if name == "sku" else f"detailImages[{int(name[7:])}]"
                     path = Path(flow.assets(status)[field]["file"])
-                elif name in (*CARDS, "suite.zip") and status["phase"] == "done":
-                    path = d / "suite-final" / name
             except (ValueError, KeyError, OSError):
                 return self.send_error(404)
         match = re.fullmatch(r"/results/([0-9a-f]{32})/([a-z0-9.\-]+)", route)
@@ -210,13 +270,20 @@ class Handler(BaseHTTPRequestHandler):
         if (self.headers.get("Host") != HOST or self.headers.get("Origin") != "http://" + HOST
                 or self.headers.get_content_type() != "application/json"):
             return self.send_error(403)
+        if self.path in ("/import", "/import-sample", "/flow-action") and not self.current_workflow_page():
+            return
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= (4*1024*1024 if self.path == "/import" else 65536):
                 raise ValueError("请求大小无效。")
             raw = self.rfile.read(size)
-            if self.path in ("/import", "/import-sample"):
-                result = flow.create(raw if self.path == "/import" else (flow.SAMPLE / "export.json").read_bytes())
+            if self.path == "/import":
+                result = flow.create(raw)
+            elif self.path == "/import-sample":
+                body = json.loads(raw)
+                if not isinstance(body, dict):
+                    raise ValueError("请求无效，请重新选择示例商品。")
+                result = flow.create_sample(body.get("sample", "dishcloth"))
             elif self.path == "/configuration":
                 body = json.loads(raw)
                 for field in ("reasonKey", "imageKey", "model"):
@@ -233,6 +300,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = flow.step(flow.job(body["id"]), body["action"], body)
             elif self.path == "/action":
                 body = json.loads(raw)
+                if body.get("action") == "online":
+                    return self.send(409, json.dumps({"message": "工作台已升级为逐图生成，请刷新页面。"}).encode())
                 result = start(body["action"], body["id"], body.get("digest"))
             else:
                 return self.send_error(404)
@@ -249,13 +318,18 @@ def main():
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError:
-        if args.open:
-            from urllib.request import urlopen
-            with urlopen("http://" + HOST + "/state", timeout=2) as response:
-                if "configured" in json.load(response):
-                    webbrowser.open("http://" + HOST)
-                    return
-        raise
+        if not args.open:
+            raise
+        try:
+            with urlopen("http://" + HOST + "/version", timeout=2) as response:
+                matches = json.load(response) == {"build": BUILD}
+        except (URLError, TimeoutError, ValueError):
+            matches = False
+        if not matches:
+            parser.exit(1, f"端口 {PORT} 上的工作台版本与当前文件不同，或端口被占用。"
+                           "请关闭之前的启动窗口，然后重新打开工作台。\n")
+        webbrowser.open("http://" + HOST)
+        return
     if args.open:
         webbrowser.open("http://" + HOST)
     with server:
