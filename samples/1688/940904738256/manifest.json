@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "offerId": "940904738256",
+  "skuKey": "all",
+  "status": "ready",
+  "ready": 26,
+  "total": 26,
+  "assets": [
+    {
+      "assetId": "e30bdb5ea2d5b19d72a235c0d6c8b3a1bdb9717bf670c7548620700bf1085d29",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01ZQyUzB21pAaMw1rVi_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "skuList[3]._skuImage",
+        "images[9]"
+      ],
+      "scope": "sku_linked",
+      "status": "ready",
+      "file": "images/6a110f9cc5e5bcfff091f248362786de2febc947da0c69a5d353bb8f6b335fcf.jpeg",
+      "sha256": "6a110f9cc5e5bcfff091f248362786de2febc947da0c69a5d353bb8f6b335fcf",
+      "width": 800,
+      "height": 800,
+      "bytes": 66685,
+      "skuKeys": [
+        "5840649585397"
+      ]
+    },
+    {
+      "assetId": "a8aaa5d366d28b6b2b1c701479b58d04936fc18c0c2e8522f50ec7c25f3db934",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01CbmhQM21pAaMjs9UL_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "images[0]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/7d1c256a78c26c610f19c931b4e19742403963418fdbdca708544b1e1b3912bb.jpeg",
+      "sha256": "7d1c256a78c26c610f19c931b4e19742403963418fdbdca708544b1e1b3912bb",
+      "width": 800,
+      "height": 800,
+      "bytes": 169178,
+      "skuKeys": []
+    },
+    {
+      "assetId": "3391e6c19a506a7650da532773de3a2cbb4204bbaad1866c8f876950e8f329df",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01Dn4cJP21pAaM2lNVX_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "images[1]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/2da484190a88818f833aa04fd4ddd7100b96a0b1f17f4d217240153d0144b038.jpeg",
+      "sha256": "2da484190a88818f833aa04fd4ddd7100b96a0b1f17f4d217240153d0144b038",
+      "width": 800,
+      "height": 800,
+      "bytes": 153664,
+      "skuKeys": []
+    },
+    {
+      "assetId": "fb350697bd63e6c1563d8ad32237f45da136438fe6be5a54553730c88f2b593d",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AkNcjZ21pAaMngabe_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "images[2]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/9130039b5ea203b5b2f4d8f3229e1cc3e648ef65802f6031534d3395259f16a0.jpeg",
+      "sha256": "9130039b5ea203b5b2f4d8f3229e1cc3e648ef65802f6031534d3395259f16a0",
+      "width": 800,
+      "height": 800,
+      "bytes": 217763,
+      "skuKeys": []
+    },
+    {
+      "assetId": "4c60c027ed877e23a50b7a0e0c2fb281d048064a705ebc540bfe077b892d5094",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01O7AiQ221pAaMw8Ri7_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "images[3]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/dddef985449e2a93341e01def1b14c431cda042f551f0b56c493b62646b3d2d2.jpeg",
+      "sha256": "dddef985449e2a93341e01def1b14c431cda042f551f0b56c493b62646b3d2d2",
+      "width": 800,
+      "height": 800,
+      "bytes": 179198,
+      "skuKeys": []
+    },
+    {
+      "assetId": "33e11fa29e0df5a388f2995cca1de011bfb5f732adc1e631fa23fa244ec23c50",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01tirlEL1pG6wM7ACRc_!!6000000005332-0-cib.jpg",
+      "sourceFields": [
+        "images[4]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/687975e4d239d4a3c620c6b9c4dcb125073488c7517423fbd6a04714e9fcb2cf.jpeg",
+      "sha256": "687975e4d239d4a3c620c6b9c4dcb125073488c7517423fbd6a04714e9fcb2cf",
+      "width": 800,
+      "height": 800,
+      "bytes": 91871,
+      "skuKeys": []
+    },
+    {
+      "assetId": "661909bf3ef854529a6a6b5dd8e6c10d5ca687c6702e1e728f5f0d2e1365384a",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01oK6zhZ21pAaN2icuu_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "skuList[4]._skuImage",
+        "images[5]"
+      ],
+      "scope": "sku_linked",
+      "status": "ready",
+      "file": "images/8d010b633dcbe316cf0845b4fd3d00b503075586998df9eea2850860947a56d8.jpeg",
+      "sha256": "8d010b633dcbe316cf0845b4fd3d00b503075586998df9eea2850860947a56d8",
+      "width": 800,
+      "height": 800,
+      "bytes": 75593,
+      "skuKeys": [
+        "5840649585398"
+      ]
+    },
+    {
+      "assetId": "0b5e3d68409f53462a63e452e694e683eee2ce4986a83b67f41ac5bc3e6c47d3",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01VlPTxb21pAaNEyeSu_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "skuList[2]._skuImage",
+        "images[6]"
+      ],
+      "scope": "sku_linked",
+      "status": "ready",
+      "file": "images/cb7c765ca2382745954b39b51a458800d4fba506f250fbfc69de63fc581f523d.jpeg",
+      "sha256": "cb7c765ca2382745954b39b51a458800d4fba506f250fbfc69de63fc581f523d",
+      "width": 800,
+      "height": 800,
+      "bytes": 93474,
+      "skuKeys": [
+        "5840649585399"
+      ]
+    },
+    {
+      "assetId": "e511ac4e08b246eecce294a68bb018e1ddc736223611ef5067ba045d79aaa2eb",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01hkqBTS21pAaP9F6EW_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "skuList[0]._skuImage",
+        "images[7]"
+      ],
+      "scope": "sku_linked",
+      "status": "ready",
+      "file": "images/ce3f8246a6b72e2b45c340c2ddf0876c0fbcb1b4bb3f502aa5a70009bb19409e.jpeg",
+      "sha256": "ce3f8246a6b72e2b45c340c2ddf0876c0fbcb1b4bb3f502aa5a70009bb19409e",
+      "width": 800,
+      "height": 800,
+      "bytes": 82429,
+      "skuKeys": [
+        "5840649585401"
+      ]
+    },
+    {
+      "assetId": "ed932d68e43f4beff2a741446afa4e7d14a53ad3196886125f3313a844db09e2",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN019uo7Hc21pAaOJ2jyp_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "skuList[1]._skuImage",
+        "images[8]"
+      ],
+      "scope": "sku_linked",
+      "status": "ready",
+      "file": "images/0adce213107c1a37bd57e7caaafacedb8626eea99e9ff320ed745e8970f113fe.jpeg",
+      "sha256": "0adce213107c1a37bd57e7caaafacedb8626eea99e9ff320ed745e8970f113fe",
+      "width": 800,
+      "height": 800,
+      "bytes": 93304,
+      "skuKeys": [
+        "5840649585402"
+      ]
+    },
+    {
+      "assetId": "91b871496e9b4638ba8afe82fdbd9c2bda0a299b0deaceefa1359bb236cfb41c",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01aulDFz21pAaNc8OTy_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "skuList[5]._skuImage",
+        "images[10]"
+      ],
+      "scope": "sku_linked",
+      "status": "ready",
+      "file": "images/99240a9530b3f3346a5f247669733bdb942f8d0d1514df8fda9b5da7be0d472d.jpeg",
+      "sha256": "99240a9530b3f3346a5f247669733bdb942f8d0d1514df8fda9b5da7be0d472d",
+      "width": 800,
+      "height": 800,
+      "bytes": 76030,
+      "skuKeys": [
+        "5840649585400"
+      ]
+    },
+    {
+      "assetId": "f07a7bb41600db60cdae44bf021c3d50aca661077a1bb18dd93805ab0d73cba2",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01hEDgg121pAa1xgjdS_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[0]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/de836779a8da43d83f975245a989312b7c1f832cb60642a0bc9108ba0d0b7ae0.jpeg",
+      "sha256": "de836779a8da43d83f975245a989312b7c1f832cb60642a0bc9108ba0d0b7ae0",
+      "width": 750,
+      "height": 462,
+      "bytes": 85167,
+      "skuKeys": []
+    },
+    {
+      "assetId": "4374c251d1b69eb81005f6facfd139391bb675ddeabd728668f83f3af9f5375c",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01fo0O6g21pAa0PhWOZ_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[1]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/33df171a00b9019e99dc99e6123dfbc2dac2febdd45a8ae20230caee3a2fcd30.jpeg",
+      "sha256": "33df171a00b9019e99dc99e6123dfbc2dac2febdd45a8ae20230caee3a2fcd30",
+      "width": 750,
+      "height": 750,
+      "bytes": 150263,
+      "skuKeys": []
+    },
+    {
+      "assetId": "04d681491757321ef00c06ca2d9ecba231e488748f10aee5539b818a22de5afe",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01NIi5Xx21pAa2udszw_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[2]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/098be12061e829465ab8713ed7b11081919af74348d1850d725f340964a25b15.jpeg",
+      "sha256": "098be12061e829465ab8713ed7b11081919af74348d1850d725f340964a25b15",
+      "width": 790,
+      "height": 563,
+      "bytes": 81562,
+      "skuKeys": []
+    },
+    {
+      "assetId": "f6ecab1c629af0cd71b4beac6aea7dcd38c84bdf53d243c659447415e871db26",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN010nuvOc21pAaMjqH3Y_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[3]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/801d688f2b813a325ee24ad7e613ed8463e4b8faaeab230d0833550468b1021e.jpeg",
+      "sha256": "801d688f2b813a325ee24ad7e613ed8463e4b8faaeab230d0833550468b1021e",
+      "width": 790,
+      "height": 1216,
+      "bytes": 224782,
+      "skuKeys": []
+    },
+    {
+      "assetId": "92efb35898fd5e5f43a1abc467ff14376467eaeb0667095b0b82a95f315e581f",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01vv6a4F21pAaL6Us2O_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[4]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/0ed82b6d100fa4627f48be5bc2ce6963e564f03dc9e1706ffe67d46a889ab28d.jpeg",
+      "sha256": "0ed82b6d100fa4627f48be5bc2ce6963e564f03dc9e1706ffe67d46a889ab28d",
+      "width": 790,
+      "height": 687,
+      "bytes": 65293,
+      "skuKeys": []
+    },
+    {
+      "assetId": "d4e46b51b6bf844582317f74abaf5a4eddf60c4e3f0ca4aec93dfb6b1e4e69ea",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01eOd0tV21pAaMd1JfH_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[5]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/35d8a69768fe3c5feb4c67f4103f806c0ca0baddf11f2b3ffec3196f09e48014.jpeg",
+      "sha256": "35d8a69768fe3c5feb4c67f4103f806c0ca0baddf11f2b3ffec3196f09e48014",
+      "width": 790,
+      "height": 1242,
+      "bytes": 258540,
+      "skuKeys": []
+    },
+    {
+      "assetId": "5ab5c21435c7d407e69c82014a0a121287a61ff6bb460acdeb83d0ec3e5aec6e",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01ErgvEK21pAaNi7aLo_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[6]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/e4502bd9556a943f94680d7aea05178d7b09afe159f56f90b1b8898d2d754158.jpeg",
+      "sha256": "e4502bd9556a943f94680d7aea05178d7b09afe159f56f90b1b8898d2d754158",
+      "width": 790,
+      "height": 1230,
+      "bytes": 174200,
+      "skuKeys": []
+    },
+    {
+      "assetId": "07d3dc07fca306e7c047152f975695a3c093afd9c2f2df1b85e71f167696b6d3",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01DDP0ne21pAaOqJ3Vi_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[7]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/516c6cbaf9535874cbb5f2cda26912a1aeb403b32efa87cfb817d9e6af5d9ff4.jpeg",
+      "sha256": "516c6cbaf9535874cbb5f2cda26912a1aeb403b32efa87cfb817d9e6af5d9ff4",
+      "width": 790,
+      "height": 1268,
+      "bytes": 225754,
+      "skuKeys": []
+    },
+    {
+      "assetId": "c9c7359e8e763272bc5321b442dcbcb944bda85221b25de6d7fa39159466f752",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01qWBuOe21pAaLj7h8o_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[8]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/51d4122b314f89c5effe1fa626ceb959886f96dfa7777a661aa3ec541a9b34e6.jpeg",
+      "sha256": "51d4122b314f89c5effe1fa626ceb959886f96dfa7777a661aa3ec541a9b34e6",
+      "width": 790,
+      "height": 1184,
+      "bytes": 208228,
+      "skuKeys": []
+    },
+    {
+      "assetId": "8d314276c53f6a9ad0a3c371893ee79165f82b2459b5695dc3b6175737b5f11e",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01hNMEGp21pAaL6X9Mm_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[9]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/9aeae2bf98e255c517b04e29e9687cdb79fa7c59a9b5954598bd3a119715dc8c.jpeg",
+      "sha256": "9aeae2bf98e255c517b04e29e9687cdb79fa7c59a9b5954598bd3a119715dc8c",
+      "width": 790,
+      "height": 1356,
+      "bytes": 270103,
+      "skuKeys": []
+    },
+    {
+      "assetId": "97e794dd1580bb3d3856b374187a1fc11c39153d4d12f9a0bb55e5f17d351354",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01cG0uJy21pAaMr2lj5_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[10]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/eed511e3f7d460ca6eda4e1591e02955236992fe216bd58c8ce9b5b75d102fa0.jpeg",
+      "sha256": "eed511e3f7d460ca6eda4e1591e02955236992fe216bd58c8ce9b5b75d102fa0",
+      "width": 790,
+      "height": 1265,
+      "bytes": 204731,
+      "skuKeys": []
+    },
+    {
+      "assetId": "795dc7e92d67af431c35f9992f5dd7ed916d4291aecc147fffeecf8a4b672a99",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01KUyhRU21pAaOXIlzF_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[11]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/01a6406f43b97ac4d6e209f2b4416274ba5035ba973cc950e99d822ec4fc2ddf.jpeg",
+      "sha256": "01a6406f43b97ac4d6e209f2b4416274ba5035ba973cc950e99d822ec4fc2ddf",
+      "width": 790,
+      "height": 1285,
+      "bytes": 255672,
+      "skuKeys": []
+    },
+    {
+      "assetId": "fc957d9babaf3c7689843dd081fab5542b67486cea0961e50fd8d94536528f86",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01yyZjRw21pAaNVEK47_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[12]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/9784af21f7df758428efd6631e25b6b018f90518998fb8547343a981078376ce.jpeg",
+      "sha256": "9784af21f7df758428efd6631e25b6b018f90518998fb8547343a981078376ce",
+      "width": 790,
+      "height": 1270,
+      "bytes": 141226,
+      "skuKeys": []
+    },
+    {
+      "assetId": "cad04ff59c522524d778a8aaeb3ad0ba3a62efd6021634cc137e5077822269d8",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01cq89jq21pAaMjtE2Z_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[13]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/4167d9db6ca12982ce019ca8ce2cdc587f200b653ba6047d47abe97216cd5de5.jpeg",
+      "sha256": "4167d9db6ca12982ce019ca8ce2cdc587f200b653ba6047d47abe97216cd5de5",
+      "width": 790,
+      "height": 1215,
+      "bytes": 189249,
+      "skuKeys": []
+    },
+    {
+      "assetId": "7294471d963fa89e85e24a4b8e0e3f0128e1c3c56525a86a88dd2be1eb89e22d",
+      "url": "https://cbu01.alicdn.com/img/ibank/O1CN01PIQ50B21pAaO2bZym_!!2219473707033-0-cib.jpg",
+      "sourceFields": [
+        "detailImages[14]"
+      ],
+      "scope": "product_shared_review_required",
+      "status": "ready",
+      "file": "images/3ec7bb1027deb9258f4e836629b57eea817198f6d6fbd513390d1aeb90ad1f9a.jpeg",
+      "sha256": "3ec7bb1027deb9258f4e836629b57eea817198f6d6fbd513390d1aeb90ad1f9a",
+      "width": 1125,
+      "height": 1446,
+      "bytes": 366349,
+      "skuKeys": []
+    }
+  ]
+}
