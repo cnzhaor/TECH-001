@@ -1,0 +1,103 @@
+{
+  "candidateSha256": "1fbb98a5369a8a422e3b29be579630555e8d7bcb8fbbb142dd0b2efa4e1d9960",
+  "approvedKeys": [
+    "appearance",
+    "product_dimensions",
+    "product_type",
+    "surface_appearance",
+    "usage"
+  ],
+  "cardCount": 6,
+  "ozonReference": {
+    "library": "ozon-task-10",
+    "selections": {
+      "product": {
+        "id": "2873383511",
+        "name": "无硅烘焙纸卷",
+        "productUrl": "https://www.ozon.ru/product/bumaga-dlya-vypechki-bez-silikona-pergament-50-m-2873383511/",
+        "originalName": "烘焙羊皮纸卷",
+        "originalUrl": "https://www.ozon.ru/product/bumaga-pergament-dlya-vypechki-bez-silikona-50-m-1-rulon-29-sm-mnogorazovaya-antiprigarnaya-kraft-5501039489/",
+        "summary": "斜放卷状主体配独立文字栏，再用展开、俯拍实景和场景清单说明使用方法。",
+        "replacementReason": "原图集未能读取。同类 50 米烘焙纸卷，适合比较规格层级和使用场景。",
+        "number": 2,
+        "imageUrl": "https://ir.ozone.ru/s3/multimedia-1-z/wc720/7226401679.jpg",
+        "observation": "纸卷展开持有完整轮廓，旁边一列图标展开材质和使用条件。",
+        "reason": "借鉴完整轮廓配独立文字栏的布局，让本款长方形架体、平行管杆和两侧连接条清晰可辨，承担商品识别任务。"
+      },
+      "detail": {
+        "id": "6058774631",
+        "name": "透明热收缩袋",
+        "productUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "originalName": "透明热收缩袋",
+        "originalUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "summary": "以厨房操作开场，局部引线解释结构。连续步骤和场景图分别回答怎么用与用在哪里。",
+        "number": 2,
+        "imageUrl": "https://ir.ozone.ru/s3/multimedia-1-p/wc720/20928851125.jpg",
+        "observation": "透明膜和封边等特写用引线接到对应部位。",
+        "reason": "借鉴局部特写与对应引线，解释本款管杆、规则间隙及两侧连接条的可见结构，与全貌图形成信息分工。"
+      },
+      "selling_point": {
+        "id": "5487880112",
+        "name": "免泵真空收纳袋",
+        "productUrl": "https://www.ozon.ru/product/vakuumnye-pakety-dlya-hraneniya-bez-nasosa-i-pylesosa-obemnye-dlya-odeyal-i-podushek-5487880112/",
+        "originalName": "免泵真空收纳袋",
+        "originalUrl": "https://www.ozon.ru/product/vakuumnye-pakety-dlya-hraneniya-bez-nasosa-i-pylesosa-obemnye-dlya-odeyal-i-podushek-5487880112/",
+        "summary": "实拍与独立文字栏分区，在相同视角下比较形态变化，另用特写和贴边标线说明结构和尺寸。",
+        "number": 2,
+        "imageUrl": "https://ir.ozone.ru/s3/multimedia-1-b/wc720/13938045131.jpg",
+        "observation": "立起的袋体与右侧说明分区，方便理解使用形态。",
+        "reason": "借鉴实物与独立说明栏分区，集中呈现本款已标注的折叠式设计，避免与功能图重复表达沥水用途。"
+      },
+      "function": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 5,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-c/wc720/11092693944.jpg",
+        "observation": "揉拧布和流水占主要画幅，标题和数字说明置于上方。实测依据缺失的性能数字留待核实。",
+        "reason": "借鉴水流与主体接触区域优先的构图，用开放栅格说明沥水用途；不沿用参考图的织物动作及性能数字。"
+      },
+      "dimensions": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 4,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-j/wc720/11092691071.jpg",
+        "observation": "俯拍展开布面，两条尺寸线沿布边，顶部独立标出尺寸，插图补充布边。",
+        "reason": "借鉴俯视展开主体与贴边尺寸线，能明确测量对象及两个方向，适合单独交代本款37×24cm的本体规格。"
+      },
+      "scene": {
+        "id": "6058774631",
+        "name": "透明热收缩袋",
+        "productUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "originalName": "透明热收缩袋",
+        "originalUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "summary": "以厨房操作开场，局部引线解释结构。连续步骤和场景图分别回答怎么用与用在哪里。",
+        "number": 10,
+        "imageUrl": "https://ir.ozone.ru/s3/multimedia-1-p/wc720/20928842305.jpg",
+        "observation": "无字厨房图在整套末尾交代产品的场景效果。",
+        "reason": "借鉴简洁厨房环境与少文字的处理，交代本款与水槽区域的使用关联，承担生活场景任务。"
+      }
+    },
+    "rules": {
+      "product": "选用当前SKU实拍，去除原有参数文字后完整展示架体，轻微斜置于浅暖灰背景，四边不裁切，保留枪灰连接条及金属反光，不增减管杆。上方俄语主标题“Сушилка для раковины”，侧栏次级文字“12 трубок”，小字“Серый металлик”。主体占画面约七成，不放餐具遮挡结构。全套统一暖白、浅灰与少量鼠尾草绿。",
+      "detail": "从当前SKU实拍裁取管端连接处与相邻管杆，主特写占画面三分之二，两个短引线分别指向管杆和灰色连接条。俄语主标题“Детали конструкции”，次级标注“Параллельные трубки”“Боковые соединительные полосы”。沿用暖白底与灰绿标线；仅展示原图可辨细节，不生成微观纹理，不写涂层、材质等级或防滑性能。",
+      "selling_point": "左侧使用当前SKU完整展开实拍，右侧留出简洁文字区。俄语主标题“Складная конструкция”，下方小字“12 трубок”；以细线勾连两侧连接条，突出结构关系。当前没有同款折叠动作实拍，画面采用静态展开形态，不合成手部卷收或折叠前后对比，不标收纳体积。暖白底、枪灰主体、少量灰绿强调色。",
+      "function": "以当前SKU实拍中的管杆间隙为主体，画面下半部放大局部，上方俄语主标题“Для стекания воды”，副文“Открытая конструкция”。用少量浅蓝示意箭头表达水从间隙向下流动，并标注“Схема”。不合成跨槽承托、满载碗盘或锅具演示，不承诺沥水速度、承重或隔热。背景保持暖白，灰绿用于文字辅助线。",
+      "dimensions": "独立使用当前SKU参数实拍，确保完整架体及测量两端清楚；若原图透视或清晰度影响读数，则依照同款轮廓制作独立俯视尺寸示意图，保留12管和两侧连接条。横向沿长边标“≈37 см”，纵向沿短边标“≈24 см”。顶部主标题“Размеры”，次级文字“37 × 24 см”。暖白底、深灰尺寸线，不标厚度、槽口尺寸或适配范围。",
+      "scene": "以柔和自然光的浅色厨房台面和局部水槽为环境，将当前SKU完整实拍作为前景主体平放于水槽旁台面，保留真实比例和结构。背景仅少量虚化厨房用品，不让道具遮住架体。左上小标题“Для кухни”，下方短句“Рядом с мойкой”。不合成跨槽适配、承托砧板或锅具场景。延续暖白、浅灰与灰绿，环境存在感低于商品。"
+    },
+    "photoLayouts": {
+      "detail": "light",
+      "selling_point": "light",
+      "function": "light",
+      "scene": "light"
+    }
+  }
+}
