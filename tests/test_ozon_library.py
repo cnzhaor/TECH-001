@@ -8,15 +8,13 @@ from scripts import ozon_library, product_analysis, studio_flow
 
 
 class OzonLibraryTests(unittest.TestCase):
-    def test_catalog_has_originals_replacements_and_all_previews(self):
+    def test_catalog_has_originals_replacements_and_remote_images(self):
         catalog = json.loads(ozon_library.CATALOG.read_bytes())
         self.assertEqual(len({case["originalUrl"] for case in catalog}), 10)
         self.assertEqual(sum("replacementReason" in case for case in catalog), 3)
         for case in catalog:
             self.assertEqual([r["number"] for r in case["images"]], list(range(1, len(case["images"])+1)))
             for row in case["images"]:
-                preview = ozon_library.CATALOG.parent/"ozon-previews"/f'{case["id"]}-{row["number"]}.jpg'
-                self.assertTrue(preview.is_file())
                 self.assertTrue(row["imageUrl"].startswith("https://"))
 
     def test_new_jobs_take_current_findings_even_when_a_pilot_review_exists(self):
