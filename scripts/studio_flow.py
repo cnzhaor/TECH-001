@@ -1,7 +1,7 @@
 """Persist an interactive collector → review → listing-card run."""
-import io
 import json
 import re
+import shutil
 import threading
 import uuid
 import zipfile
@@ -9,13 +9,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from PIL import Image
-
 from . import card_generation, collect, ozon_library, studio_trace, product_analysis as analysis
 from .collect import atomic, save_json, sha
-from .hero import font_path
-from . import listing_layout as layout
-from .reference_hero import submit_reference
+from .image_generation import submit_reference
 from .suite import write_frames
 
 ROOT = Path(".local/runs/workflows")
@@ -23,16 +19,15 @@ SAMPLE = Path("samples/1688")
 RACK_SAMPLE = SAMPLE / "940904738256"
 RACK_SAMPLE_SKU = "5840649585397"
 FILES = ("01-hero.png", "02-detail.png", "03-dimensions.png", "04-dishes.png")
-SUITE_FILES = (*FILES, "overview.png", "suite-manifest.json", "suite.zip")
-SIX_FILES = ("01-hero.png", "02-detail.png", "03-selling-point.png", "04-function.png",
+SIX_FILES = ("01-product.png", "02-detail.png", "03-selling-point.png", "04-function.png",
              "05-dimensions.png", "06-scene.png")
 PHOTO_ROLES = {"detail", "selling_point", "function", "scene"}
-ARTIFACT_FILES = {*SUITE_FILES, *SIX_FILES, "01-product.png"}
+ARTIFACT_FILES = {*FILES, *SIX_FILES, "overview.png", "suite-manifest.json", "suite.zip"}
 RENDER_SOURCES = tuple(Path(__file__).resolve().with_name(name) for name in
-                       ("studio_flow.py", "card_generation.py", "listing_layout.py", "product_analysis.py", "suite.py"))
+                       ("studio_flow.py", "card_generation.py", "image_generation.py", "product_analysis.py", "suite.py", "studio_trace.py"))
 RENDER_BUILD = sha("\n".join(sha(path.read_bytes()) for path in RENDER_SOURCES).encode("ascii"))
 PHASE = {"auto_generate": "assets", "collect": "select", "collect_recommend": "select", "recommend": "assets",
-         "analyze": "assets", "references": "facts", "confirm": "board",
+         "analyze": "assets", "references": "facts", "plan": "references", "confirm": "board",
          "confirm_generate": "board", "generate": "planned", "recover": "pending", "retry_cards": "failed"}
 guard = threading.Lock()
 suite_guard = threading.Lock()
@@ -93,9 +88,9 @@ def snapshot(d):
     if s["phase"] == "board" and not s.get("busy"):
         refs = assets(s)
         s["options"]["dimensions"] = sorted(read(d / "analysis/input.json")["images"])
-        s["photoRegions"] = {field: layout.PHOTO_REGIONS[refs[field]["sha256"]]
+        s["photoRegions"] = {field: card_generation.PHOTO_REGIONS[refs[field]["sha256"]]
                              for role in PHOTO_ROLES & s["options"].keys() for field in s["options"][role]
-                             if refs[field]["sha256"] in layout.PHOTO_REGIONS}
+                             if refs[field]["sha256"] in card_generation.PHOTO_REGIONS}
     return s
 
 
@@ -168,64 +163,61 @@ def reference_step(d, s, body):
 def plan(d, s, body):
     out = d / "analysis"
     keys = body["keys"]
-    six_cards = body.get("cardCount") == 6
     facts = read(out / "candidates.json")["facts"]
     if not isinstance(keys, list) or any(k not in facts or facts[k]["status"] != "candidate"
                                           or k not in set.union(*analysis.ROLES.values()) for k in keys):
         raise ValueError("仅可采用有证据且适用于成图的候选项。")
-    roles = analysis.SIX_ROLES if six_cards else analysis.ROLES
+    roles = analysis.SIX_ROLES
     if not all(set(keys) & allowed for allowed in roles.values()):
         raise ValueError("套图需要品名或外观、细节、本体尺寸和用途的直接证据。请返回选材补充实拍。")
     review = {"candidateSha256": sha((out / "candidates.json").read_bytes()), "approvedKeys": sorted(set(keys))}
-    if six_cards:
-        review["cardCount"] = 6
-        reference = dict(s.get("ozonReference") or {})
-        if not reference.get("library") or set(keys) != set(s.get("factKeys", [])):
-            raise ValueError("请返回核对事实，从题包参考库重新选择。")
-        rules = body.get("designRules", {})
-        if (not isinstance(rules, dict) or set(rules) != set(roles)
-                or any(not isinstance(value, str) or len(value) > 1000 for value in rules.values())):
-            raise ValueError("请检查六类图片的生图规则，每条最多 1000 字。")
-        modes = body.get("photoLayouts", {})
-        if (not isinstance(modes, dict) or set(modes) != PHOTO_ROLES
-                or any(mode not in ("light", "dark") for mode in modes.values())):
-            raise ValueError("请为实拍卡选择浅色或深色画布。")
-        reference.update(rules={key: value.strip() for key, value in rules.items()}, photoLayouts=modes)
-        review["ozonReference"] = reference
+    review["cardCount"] = 6
+    reference = dict(s.get("ozonReference") or {})
+    if not reference.get("library") or set(keys) != set(s.get("factKeys", [])):
+        raise ValueError("请返回核对事实，从题包参考库重新选择。")
+    rules = body.get("designRules", {})
+    if (not isinstance(rules, dict) or set(rules) != set(roles)
+            or any(not isinstance(value, str) or len(value) > 1000 for value in rules.values())):
+        raise ValueError("请检查六类图片的生图规则，每条最多 1000 字。")
+    modes = body.get("photoLayouts", {})
+    if (not isinstance(modes, dict) or set(modes) != PHOTO_ROLES
+            or any(mode not in ("light", "dark") for mode in modes.values())):
+        raise ValueError("请为实拍卡选择浅色或深色画布。")
+    reference.update(rules={key: value.strip() for key, value in rules.items()}, photoLayouts=modes)
+    review["ozonReference"] = reference
     rev = out / "review.json"
     if (out / "planner-run.json").exists():
         (out / "planner-run.json").rename(d / ("planner-" + uuid.uuid4().hex + ".json"))
         (out / "storyboard-review.json").unlink(missing_ok=True)
     save_json(rev, review)
-    analysis.storyboard(SimpleNamespace(out=out, review=rev, general_product=True, six_cards=six_cards))
+    analysis.storyboard(SimpleNamespace(out=out, review=rev, general_product=True, six_cards=True))
     cards = read(out / "storyboard.json")["cards"]
     photos = set(read(out / "input.json")["images"])
     options = {r["role"]: sorted(photos.intersection(src for k in r["factKeys"] for src in facts[k]["sources"]))
                for r in cards}
     options["dimensions"] = sorted(photos)
     photos, crops = {}, {}
-    if six_cards:
-        for row in cards:
-            role = row["role"]
-            if role == "dimensions":
-                if "photoField" not in row:
-                    raise ValueError("尺寸分镜缺少选材结果，请重新生成分镜。")
-                field, crop = row["photoField"], row.get("crop")
-                if field is None and crop is None:
-                    continue
-                if field not in options[role] or (crop is not None and not valid_crop(crop)):
-                    raise ValueError("尺寸分镜所选实拍或裁切范围无效，请重新生成分镜。")
-                photos[role] = field
-                if crop is not None:
-                    crops[role] = {"field": field, "bounds": crop}
+    for row in cards:
+        role = row["role"]
+        if role == "dimensions":
+            if "photoField" not in row:
+                raise ValueError("尺寸分镜缺少选材结果，请重新生成分镜。")
+            field, crop = row["photoField"], row.get("crop")
+            if field is None and crop is None:
                 continue
-            if role not in PHOTO_ROLES:
-                continue
-            field, crop = row.get("photoField"), row.get("crop")
-            if field not in options[role] or field not in row["sourceFields"] or not valid_crop(crop):
-                raise ValueError("分镜未给出有效的实拍或裁切范围，请重新生成分镜。")
+            if field not in options[role] or (crop is not None and not valid_crop(crop)):
+                raise ValueError("尺寸分镜所选实拍或裁切范围无效，请重新生成分镜。")
             photos[role] = field
-            crops[role] = {"field": field, "bounds": crop}
+            if crop is not None:
+                crops[role] = {"field": field, "bounds": crop}
+            continue
+        if role not in PHOTO_ROLES:
+            continue
+        field, crop = row.get("photoField"), row.get("crop")
+        if field not in options[role] or field not in row["sourceFields"] or not valid_crop(crop):
+            raise ValueError("分镜未给出有效的实拍或裁切范围，请重新生成分镜。")
+        photos[role] = field
+        crops[role] = {"field": field, "bounds": crop}
     return dict(phase="board", cards=cards, options=options, photos=photos, photoCrops=crops,
                 ozonReference=review.get("ozonReference"))
 
@@ -275,10 +267,14 @@ def confirm(d, s, body):
 
 
 def generate(d, s, body):
+    def translating():
+        s["activeAction"] = "translate"
+        save_json(d / "flow.json", s)
+
     board_file = d / "analysis/storyboard.json"
     board_sha = sha(board_file.read_bytes())
     if not s.get("cardBatch"):
-        cards = card_generation.prepare(d / "analysis", s, read(board_file), assets(s))
+        cards = card_generation.prepare(d / "analysis", s, read(board_file), assets(s), on_translate=translating)
         batch = d / "card-generations" / uuid.uuid4().hex
         save_json(batch / "requests.json", {"storyboardSha256": board_sha, "cards": cards})
         s.update(cardBatch=batch.name, cardAttempts={}, cardDigests={})
@@ -292,9 +288,9 @@ def generate(d, s, body):
               and role not in s["cardDigests"]
               and not (batch / f"{role}-{s['cardAttempts'].get(role, 0)}" / "result.json").exists()]
     if unsent:
-        cards.update(card_generation.prepare(d / "analysis", s, read(board_file), assets(s), roles=unsent))
+        cards.update(card_generation.prepare(d / "analysis", s, read(board_file), assets(s), roles=unsent, on_translate=translating))
         save_json(batch / "requests.json", plan)
-    s.update(phase="pending", autoRecover=False)
+    s.update(phase="pending", activeAction="generate", autoRecover=False)
     save_json(d / "flow.json", s)
     for role, card in cards.items():
         if role in s["cardDigests"]:
@@ -318,7 +314,6 @@ def generate(d, s, body):
         save_json(d / "flow.json", s)
     s["currentCard"] = "打包套图"
     save_json(d / "flow.json", s)
-    ensure_suite(d, s)
     return dict(phase="done", message="")
 
 
@@ -328,27 +323,40 @@ def retry_cards(d, s, body):
     return generate(d, s, body)
 
 
-def base(d, s):
-    folder = d / s.get("generationDir", "reference-generation")
-    result = read(folder / "result.json")
-    file = folder / result["file"]
-    if result["state"] != "delivered" or sha(file.read_bytes()) != s["digest"] or result["sha256"] != s["digest"]:
-        raise ValueError("底图与待审版本不符。")
-    return file
+def archived_suite(d, state, board_sha):
+    manifests = sorted((d / "suites").glob("*/suite-manifest.json"),
+                       key=lambda path: path.stat().st_mtime, reverse=True)
+    for path in [*manifests, d / "suite-final/suite-manifest.json"]:
+        if not path.is_file():
+            continue
+        manifest = read(path)
+        cards = manifest.get("cards", [])
+        if (manifest.get("storyboardSha256") == board_sha and manifest.get("skuId") == state["sku"]
+                and manifest.get("offerId") == state["offer"] and cards
+                and cards[0].get("imageSha256") == state.get("digest")
+                and all(card["file"] in ARTIFACT_FILES and card["file"].endswith(".png")
+                        and (path.parent / card["file"]).is_file() for card in cards)
+                and (path.parent / "overview.png").is_file()):
+            return path, cards
+    raise ValueError("找不到与当前分镜和已审核底图对应的归档成图。")
 
 
 def ensure_suite(d, s):
     board_raw = (d / "analysis/storyboard.json").read_bytes()
     board_sha = sha(board_raw)
-    selection = {"base": s.get("cardDigests", s.get("digest")), "batch": s.get("cardBatch"), "board": board_sha, "build": RENDER_BUILD,
-                 "photos": s["photos"], "crops": s.get("photoCrops", {})}
+    board = json.loads(board_raw)
+    archived = None
+    selection = {"board": board_sha, "build": RENDER_BUILD}
+    if s.get("cardBatch"):
+        files = SIX_FILES if len(board["cards"]) == len(SIX_FILES) else ("01-product.png", *FILES[1:])
+        selection.update(base=s["cardDigests"], batch=s["cardBatch"], photos=s["photos"], crops=s.get("photoCrops", {}))
+    else:
+        # Repackage saved pixels and provenance for completed tasks that predate per-card generation.
+        archived, cards = archived_suite(d, s, board_sha)
+        files = [card["file"] for card in cards]
+        selection["archive"] = sha(archived.read_bytes())
     version = sha(json.dumps(selection, sort_keys=True).encode("ascii"))
     destination = d / "suites" / version
-    board = json.loads(board_raw)
-    six_cards = len(board["cards"]) == len(SIX_FILES)
-    files = SIX_FILES if six_cards else FILES
-    if s.get("cardBatch"):
-        files = ("01-product.png", *files[1:])
     artifacts = (*files, "overview.png", "suite-manifest.json", "suite.zip")
     if all((destination / name).is_file() for name in artifacts):
         return destination
@@ -359,92 +367,33 @@ def ensure_suite(d, s):
         destination.parent.mkdir(exist_ok=True)
         with TemporaryDirectory(prefix="render-", dir=destination.parent) as tmp:
             staging = Path(tmp) / version
-            if s.get("cardBatch"):
+            if archived:
+                staging.mkdir()
+                for card in cards:
+                    raw = (archived.parent / card["file"]).read_bytes()
+                    if sha(raw) != card["sha256"]:
+                        raise ValueError("归档成图校验失败。")
+                    (staging / card["file"]).write_bytes(raw)
+                shutil.copyfile(archived, staging / archived.name)
+                shutil.copyfile(archived.parent / "overview.png", staging / "overview.png")
+            else:
                 batch = d / "card-generations" / s["cardBatch"]
                 plan = read(batch / "requests.json")
                 if plan["storyboardSha256"] != board_sha:
                     raise ValueError("生成记录与本次分镜不符。")
-                frames, font = card_generation.frames(batch, s, board, plan["cards"], files)
-            else:
-                # Completed workspaces from the single-image pipeline retain their reviewed inputs.
-                reviewed_base = base(d, s)
-                refs = assets(s)
-                approval = read(reviewed_base.parent / "review.json")
-                if (approval["acceptedBaseSha256"] != s["digest"]
-                        or approval["referenceSha256"] != refs[s["skuField"]]["sha256"]
-                        or approval["storyboardSha256"] != board_sha or board["stage"] != "reviewed"
-                        or board["skuId"] != s["sku"] or board["offerId"] != s["offer"]):
-                    raise ValueError("已审核的底图与分镜不一致。")
-                packet = read(d / "analysis/input.json")
-                frames, font = render_photo_cards(s, refs, packet["images"], reviewed_base, board, files)
-            metadata = {"stage": "final", "storyboardSha256": board_sha, "renderBuild": RENDER_BUILD}
-            if "ozonReference" in board:
-                metadata["ozonReference"] = board["ozonReference"]
-            write_frames(staging, {"offerId": s["offer"], "selectedSku": {"skuId": s["sku"]}}, font,
-                         frames, **metadata)
+                frames = card_generation.frames(batch, s, board, plan["cards"], files)
+                metadata = {"stage": "final", "storyboardSha256": board_sha, "renderBuild": RENDER_BUILD}
+                if "ozonReference" in board:
+                    metadata["ozonReference"] = board["ozonReference"]
+                write_frames(staging, s["offer"], s["sku"], frames, **metadata)
             with zipfile.ZipFile(staging / "suite.zip", "w") as archive:
                 for name in artifacts[:-1]:
                     archive.write(staging / name, name)
+                studio_trace.archive_trace(archive, d, s, version)
             if destination.exists():
                 destination.rename(destination.with_name("incomplete-" + uuid.uuid4().hex))
             staging.rename(destination)
     return destination
-
-
-def render_photo_cards(s, ref, packet_images, reviewed_base, board, files):
-    font = font_path("Arial Bold.ttf", None)
-    frames = []
-    with Image.open(reviewed_base) as image:
-        backdrop = image.convert("RGB")
-    for file, row in zip(files, board["cards"], strict=True):
-        role = row["role"]
-        copy = row["copyRu"].splitlines()
-        sources = []
-        marks = {}
-        field = s["photos"].get(role)
-        digest = s["digest"]
-        visual_source = field or "approved_generation"
-        if role in PHOTO_ROLES and not field:
-            raise ValueError("请先为实拍卡选择素材。")
-        if field:
-            raw = Path(ref[field]["file"]).read_bytes()
-            digest = sha(raw)
-            if digest != ref[field]["sha256"] or digest != packet_images[field]["sha256"]:
-                raise ValueError("所选实拍校验失败。")
-            with Image.open(io.BytesIO(raw)) as image:
-                source = image.convert("RGB")
-            custom = s.get("photoCrops", {}).get(role, {})
-            crop = custom["bounds"] if custom.get("field") == field else None
-        if role == "hero":
-            canvas, placements = layout.browser_hero(backdrop, font, copy, row["factKeys"])
-        elif role == "dimensions":
-            region = layout.photo_regions(digest, source.size, crop, use_archived_regions=False)[0] if field else None
-            primary = analysis.dimension_copy_lines(copy)[0]
-            labels, lengths = analysis.dimension_axes(primary)
-            canvas, placements, guides, frame = layout.browser_dimensions(
-                source.crop(region) if field else None, font, copy, row["factKeys"], primary, labels, lengths)
-            marks["guides"] = guides
-            if field:
-                sources.append({"path": field, "sha256": digest, "crop": region, "frame": frame})
-            else:
-                digest = None
-                visual_source = "dimension_diagram"
-        else:
-            library = (board.get("ozonReference") or {}).get("library")
-            regions = layout.photo_regions(digest, source.size, crop, use_archived_regions=not library)
-            background = (board.get("ozonReference") or {}).get("photoLayouts", {}).get(role)
-            canvas, placements, boxes = layout.browser_photo(role, source, regions, font, copy, row["factKeys"],
-                                                              background)
-            sources = [{"path": field, "sha256": digest, "crop": crop, "frame": box}
-                       for crop, box in zip(regions, boxes)]
-        selected = (board.get("ozonReference") or {}).get("selections", {}).get(role)
-        if selected:
-            marks["designReference"] = selected
-            marks["designRule"] = board["ozonReference"]["rules"][role]
-        frames.append((file, canvas, dict(role=role, sourceFields=row["sourceFields"], factKeys=row["factKeys"],
-                      visualSource=visual_source, imageSha256=digest,
-                      sources=sources, copy=placements, **marks)))
-    return frames, font
 
 
 OPS = {"collect": materialize, "recommend": recommend, "analyze": extract, "references": reference_step, "plan": plan, "confirm": confirm,
@@ -472,18 +421,13 @@ def step(d, action, body):
             for key in ("cardBatch", "cardDigests", "cardAttempts", "currentCard", "failedCard"):
                 s.pop(key, None)
             # A revised plan gets its own immutable model request directory.
-            s.update(phase=target, revision=s["revision"]+1, busy=False, message="",
-                     generationDir="generation-"+uuid.uuid4().hex)
+            s.update(phase=target, revision=s["revision"]+1, busy=False, message="")
             if target in ("facts", "references"):
                 (d / "analysis/storyboard-review.json").unlink(missing_ok=True)
             studio_trace.log_action(s, action, "completed")
             save_json(d / "flow.json", s)
             return snapshot(d)
-        if action == "plan":
-            expected = "references" if body.get("cardCount") == 6 else "facts"
-        else:
-            expected = PHASE.get(action)
-        if expected != s["phase"]:
+        if PHASE.get(action) != s["phase"]:
             raise ValueError("请按当前步骤操作。")
         s.update(busy=True, activeAction=action, revision=s["revision"]+1, message="")
         studio_trace.log_action(s, action, "started")
@@ -502,7 +446,7 @@ def automatic_draft(d, s, body):
     keys = [key for key in set.union(*analysis.SIX_ROLES.values()) if s["facts"][key]["status"] == "candidate"]
     advance(reference_step(d, s, {"keys": sorted(keys)}))
     design = s["ozonReference"]
-    advance(plan(d, s, {"cardCount": 6, "keys": s["factKeys"], "designRules": design["rules"],
+    advance(plan(d, s, {"keys": s["factKeys"], "designRules": design["rules"],
                         "photoLayouts": design["photoLayouts"]}))
     edits = {row["role"]: {"copy": row["copyRu"], "composition": row["compositionZh"],
                            "photo": s["photos"].get(row["role"]),
@@ -526,13 +470,21 @@ def work(d, s, action, body):
             s["selectedDetails"] = list(dict.fromkeys(previous))
         if action == "auto_generate":
             s.update(automatic_draft(d, s, body))
-            return
-        if action == "confirm_generate":
+        elif action == "confirm_generate":
             s.update(confirm(d, s, body))
             # Persist the approved edits before submitting the paid image request.
             save_json(d / "flow.json", s)
-            action = "generate"
-        s.update(OPS[action](d, s, body))
+            s.update(OPS["generate"](d, s, body))
+        else:
+            s.update(OPS[action](d, s, body))
+        if s["phase"] == "done":
+            studio_trace.log_action(s, requested, "completed")
+            try:
+                ensure_suite(d, s)
+            except Exception:
+                s["history"].pop()
+                s["phase"] = "pending"
+                raise
     except Exception as exc:
         outcome = "failed"
         s["message"] = str(exc)[:400] if isinstance(exc, ValueError) else "当前步骤失败，请检查素材、模型配置与网络后重试。"
@@ -540,7 +492,8 @@ def work(d, s, action, body):
         with guard:
             if outcome == "completed" and s["phase"] in ("pending", "failed"):
                 outcome = s["phase"]
-            studio_trace.log_action(s, requested, outcome)
+            if s["phase"] != "done" or outcome != "completed":
+                studio_trace.log_action(s, requested, outcome)
             s.pop("activeAction", None)
             s.update(busy=False, revision=s["revision"]+1)
             save_json(d / "flow.json", s)

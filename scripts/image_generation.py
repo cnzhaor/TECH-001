@@ -1,10 +1,11 @@
-"""Run the recruiter's single-image smoke test. Subsequent runs only recover the original."""
-import argparse
+"""Submit listing-card image requests and recover the original result."""
 import base64
 import json
+import os
 import re
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -15,8 +16,6 @@ from urllib.request import Request, build_opener
 from .collect import atomic, inspect_image, save_json, sha
 from .nerv import NoRedirect, client_from, model_from, read_env, safe_id
 
-OUT = Path("outputs/image-api/flare-2.5-smoke")
-PRIVATE = Path(".local/image-api/flare-2.5-smoke")
 LIMIT = 32 * 1024 * 1024
 opener = build_opener(NoRedirect())
 
@@ -67,16 +66,11 @@ def recovery_url(base, state):
     return base + "/images/requests/" + lookup_id + "?response_format=b64_json"
 
 
-def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_ratio=(1, 1), basename="red-mug"):
+def run(out, private, *, allow_create=False, payload=None, expected_ratio=(3, 4), basename="visual"):
     config = read_env()
     client = client_from(config, "IMAGE")
     base = client.base
     auth = {"Authorization": "Bearer " + config["IMAGE_API_KEY"]}
-    if payload is None and allow_create:
-        payload = image_parameters(config) | {
-            "prompt": "A simple red ceramic mug on a white background, studio product photography, no text.",
-            "aspect_ratio": "1:1",
-        }
     record = out / "result.json"
     state_file = private / "request.json"
     if state_file.exists():
@@ -97,6 +91,8 @@ def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_
             raise ValueError("existing_report_without_private_state")
         if not allow_create:
             raise ValueError("original_operation_missing")
+        if payload is None:
+            raise ValueError("缺少逐图生成请求。")
         record_data = preflight(client, payload)
         state = {"baseUrl": base, "idempotencyKey": "nerv-studio-" + str(uuid.uuid4())}
         save_json(record, record_data)
@@ -178,17 +174,34 @@ def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_
     return record_data["state"] == "delivered"
 
 
-if __name__ == "__main__":
-    import fcntl
+@contextmanager
+def request_lock(path):
+    with path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield  # Closing the file also releases the OS lock.
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--verified-new-smoke", action="store_true",
-                        help="Use after the original charge and this key's group have been checked")
-    args = parser.parse_args()
-    private, out = PRIVATE, OUT
-    if args.verified_new_smoke:
-        private, out = PRIVATE.with_name("flare-1k"), OUT.with_name("flare-1k")
+
+def submit_reference(payload, output, *, basename="visual"):
+    # Keep the private receipt location stable for previously submitted jobs.
+    private = Path(".local/image-api/6194052738830-reference") / sha(str(output.resolve()).encode())
     private.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (private / "run.lock").open("a") as lock:
-        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        raise SystemExit(0 if run(out, private, allow_create=args.verified_new_smoke) else 1)
+    with request_lock(private / "run.lock"):
+        record = output / "result.json"
+        previous = json.loads(record.read_bytes()) if record.exists() else None
+        if previous and previous["request"] != payload:
+            if previous["state"] == "delivered":
+                if sha((output / previous["file"]).read_bytes()) != previous["sha256"]:
+                    raise ValueError("已归档的底图校验失败")
+                return True
+            if previous["state"] in {"prepared", "awaiting_original_result", "lookup_error", "unconfirmed"}:
+                # An interrupted older request must still be recoverable after a prompt upgrade.
+                return run(output, private, allow_create=False, payload=previous["request"],
+                           expected_ratio=(3, 4), basename=basename)
+            raise ValueError("此目录已有不同参数的请求记录。请返回分镜创建新的生成批次。")
+        return run(output, private, allow_create=True, payload=payload, expected_ratio=(3, 4), basename=basename)

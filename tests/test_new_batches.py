@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from scripts import image_smoke as smoke
+from scripts import image_generation
 from scripts import product_analysis as analysis
 from scripts.nerv import read_env
 
@@ -14,9 +14,9 @@ class BatchRegression(unittest.TestCase):
     def test_request_recovery(self):
         digest = hashlib.sha256(b"old-key").hexdigest()
         base = "https://images.example.test/custom/v1"
-        self.assertEqual(smoke.recovery_url(base, {"idempotencyKey": " old-key "}),
+        self.assertEqual(image_generation.recovery_url(base, {"idempotencyKey": " old-key "}),
                          base + "/images/requests/nerv-idem-" + digest + "?response_format=b64_json")
-        self.assertEqual(smoke.recovery_url(base, {"receipt": "nervr_17"}),
+        self.assertEqual(image_generation.recovery_url(base, {"receipt": "nervr_17"}),
                          base + "/images/results/nervr_17?response_format=b64_json")
 
     def test_generation_uses_dotenv_for_preflight_and_submission(self):
@@ -32,10 +32,11 @@ class BatchRegression(unittest.TestCase):
                 {"model": "custom-image", "available": True, "currency": "CNY",
                  "tiers": [{"id": "1K", "selectable": True, "effective_unit_price": "0.05"}]}]}}
             responses = [(200, {}, json.dumps(catalog).encode()), (403, {}, b'{"error":{}}')]
-            with (patch.object(smoke, "read_env", return_value=config),
+            with (patch.object(image_generation, "read_env", return_value=config),
                   patch("scripts.nerv.Nerv.models", return_value=([{"id": "custom-image"}], {})),
-                  patch.object(smoke, "read", side_effect=responses) as send, patch("builtins.print")):
-                self.assertFalse(smoke.run(root / "out", root / "private", allow_create=True))
+                  patch.object(image_generation, "read", side_effect=responses) as send, patch("builtins.print")):
+                payload = image_generation.image_parameters(config) | {"prompt": "test image"}
+                self.assertFalse(image_generation.run(root / "out", root / "private", allow_create=True, payload=payload))
             price, submit = [call.args[0] for call in send.call_args_list]
             self.assertEqual(price.full_url, "https://images.example.test/api/v1/nerv-images/catalog/public")
             self.assertEqual(submit.full_url, base + "/images/generations")
@@ -43,9 +44,9 @@ class BatchRegression(unittest.TestCase):
             payload = json.loads(submit.data)
             self.assertEqual((payload["model"], payload["image_size"]), ("custom-image", "1K"))
             self.assertNotIn("size", payload)
-            with (patch.object(smoke, "read_env", return_value=config | {"IMAGE_BASE_URL": base + "2"}),
-                  patch.object(smoke, "read") as send, self.assertRaisesRegex(ValueError, "IMAGE_BASE_URL")):
-                smoke.run(root / "out", root / "private")
+            with (patch.object(image_generation, "read_env", return_value=config | {"IMAGE_BASE_URL": base + "2"}),
+                  patch.object(image_generation, "read") as send, self.assertRaisesRegex(ValueError, "IMAGE_BASE_URL")):
+                image_generation.run(root / "out", root / "private")
             send.assert_not_called()
 
     def test_cached_response_has_no_model_call(self):

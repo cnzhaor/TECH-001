@@ -6,16 +6,28 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import listing_layout as layout, product_analysis as analysis
+from . import product_analysis as analysis
 from .collect import image_url, sha
 from .nerv import read_env
-from .image_smoke import image_parameters
+from .suite import CANVAS
+from .image_generation import image_parameters
+
+# Photo-only areas in source pixels, keyed by asset hash so different ads cannot inherit these crops.
+PHOTO_REGIONS = {
+    "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3":
+        ((40, 38, 750, 370), (40, 510, 750, 841)),
+    "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe":
+        ((29, 450, 760, 891), (29, 960, 760, 1370)),
+    "530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce":
+        ((30, 480, 760, 1400),),
+}
+
 
 NAMES = {"product": "商品全貌图", "hero": "商品全貌图", "detail": "细节图", "selling_point": "卖点图",
          "function": "功能图", "dimensions": "尺寸图", "scene": "场景图"}
 
 
-def english_briefs(out, rows, facts, rules):
+def english_briefs(out, rows, facts, rules, on_translate=None):
     briefs = {}
     translate = {}
     for row in rows:
@@ -27,6 +39,8 @@ def english_briefs(out, rows, facts, rules):
             translate[role] = {"composition": row["compositionZh"], "rule": rules.get(role, ""),
                                "facts": [facts[k]["value"] for k in row["factKeys"]]}
     if translate:
+        if on_translate:
+            on_translate()
         prompt = ("Translate each reviewed visual brief, design rule and product facts into a single English "
                   "composition instruction. Preserve verified details and numbers. Omit lettering instructions. "
                   "Return a JSON object with the same role keys and English ASCII string values. Source material:\n"
@@ -40,7 +54,7 @@ def english_briefs(out, rows, facts, rules):
     return briefs
 
 
-def prepare(out, state, board, assets, *, roles=None):
+def prepare(out, state, board, assets, *, roles=None, on_translate=None):
     review = out / "review.json"
     selected, facts = analysis.approved(out, review)
     if (board["stage"] != "reviewed" or board["reviewSha256"] != sha(review.read_bytes())
@@ -52,7 +66,7 @@ def prepare(out, state, board, assets, *, roles=None):
     design = board.get("ozonReference") or {}
     rows = [row for row in board["cards"] if roles is None or row["role"] in roles]
     parameters = image_parameters(read_env())
-    briefs = english_briefs(out, rows, facts, design.get("rules", {}))
+    briefs = english_briefs(out, rows, facts, design.get("rules", {}), on_translate)
     cards = {}
     for row in rows:
         role = row["role"]
@@ -114,11 +128,11 @@ def frames(batch, state, board, requests, files):
         if digest != report["sha256"] or digest != state["cardDigests"][role]:
             raise ValueError("图位生成文件校验失败。")
         with Image.open(path) as image:
-            canvas = image.convert("RGB").resize(layout.CANVAS, Image.Resampling.LANCZOS)
+            canvas = image.convert("RGB").resize(CANVAS, Image.Resampling.LANCZOS)
         record = dict(role=role, visualSource="generated", imageSha256=digest, sources=request["sources"],
                       sourceFields=row["sourceFields"], factKeys=row["factKeys"], layout="model",
                       approvedCopy=row["copyRu"].splitlines())
         if role in design.get("selections", {}):
             record.update(designReference=design["selections"][role], designRule=design["rules"][role])
         result.append((filename, canvas, record))
-    return result, None
+    return result

@@ -186,52 +186,63 @@ class StudioFlowTests(unittest.TestCase):
             d = flow.job(state["id"])
             self.assertGreater(len(state["products"][0]["skus"]), 1)
             state.update(flow.materialize(d, state, {"offer": "1018002071801", "sku": "6194052738830"}))
+            # Synthetic model replies exercise the workflow without a saved generation run.
+            sku_field = state["skuField"]
+            roles = [
+                ("product", "product_type", sku_field), ("detail", "surface_appearance", "detailImages[18]"),
+                ("selling_point", "appearance", sku_field), ("function", "usage", "detailImages[14]"),
+                ("dimensions", "product_dimensions", "detailImages[20]"), ("scene", "usage", "detailImages[11]"),
+            ]
+            facts = {key: {"status": "unknown", "sources": [], "value": ""} for key in analysis.TOPICS}
+            facts["material_composition"]["status"] = "conflict"
+            cards = []
+            for role, key, field in roles:
+                facts[key].update(status="candidate", value="25 × 25 cm" if role == "dimensions" else "测试事实")
+                facts[key]["sources"].append(field)
+                photo = field if role in flow.PHOTO_ROLES else None
+                cards.append({"role": role, "factKeys": [key], "sourceFields": [field],
+                              "copyRu": "25 × 25 см" if role == "dimensions" else "Салфетка",
+                              "compositionZh": "测试构图", "photoField": photo,
+                              "crop": [0, 0, 100, 100] if photo else None})
+            design = {"library": "test", "rules": dict.fromkeys(analysis.SIX_ROLES, "测试规则"),
+                      "photoLayouts": dict.fromkeys(flow.PHOTO_ROLES, "light")}
+
             def model(client, model, prompt, *args):
-                file = "planner-run.json" if "俄语套图分镜" in prompt else "vision-run.json"
-                answer = flow.read(analysis.PILOT / file)["answer"]
-                return answer, {"test": True}
-            with patch.object(analysis, "reasoning", model), patch.object(analysis, "client_from"), patch.object(analysis, "model_from"):
-                state.update(flow.extract(d, state, {"details": [11,14,15,18,20]}))
+                return json.dumps(cards if "俄语套图分镜" in prompt else facts), {"test": True}
+
+            with (patch.object(analysis, "reasoning", model), patch.object(analysis, "client_from"),
+                  patch.object(analysis, "model_from"), patch.object(flow.ozon_library, "select", return_value=design)):
+                state.update(flow.extract(d, state, {"details": [10,11,13,14,15,17,18,20]}))
                 save_json(d / "flow.json", state)
                 visible = flow.snapshot(d)
                 self.assertEqual(set(visible["verifiedKeys"]), {
-                    "product_type", "product_dimensions", "surface_appearance", "usage"
+                    "product_type", "product_dimensions", "surface_appearance", "usage", "appearance"
                 })
-                self.assertEqual(visible["facts"]["surface_appearance"]["status"], "candidate")
                 self.assertEqual(visible["facts"], state["facts"])
                 self.assertEqual(visible["facts"]["material_composition"]["status"], "conflict")
                 with self.assertRaises(ValueError):
-                    flow.plan(d, state, {"keys": ["appearance"]})
-                state.update(flow.plan(d, state, {"keys": visible["verifiedKeys"]}))
+                    flow.reference_step(d, state, {"keys": ["material_composition"]})
+                state.update(flow.reference_step(d, state, {"keys": visible["verifiedKeys"]}))
+                state.update(flow.plan(d, state, {"keys": visible["verifiedKeys"], "designRules": design["rules"],
+                                                  "photoLayouts": design["photoLayouts"]}))
                 edits = {r["role"]: {"copy": r["copyRu"], "composition": r["compositionZh"],
-                         "photo": {"scene":"detailImages[11]", "detail":"detailImages[18]"}.get(r["role"])}
-                         for r in flow.read(analysis.PILOT/"storyboard.json")["cards"]}
+                         "photo": r.get("photoField"), "crop": r.get("crop")} for r in cards}
                 wrong = edits | {"dimensions": edits["dimensions"] | {"copy": "Размер салфетки\n99 × 99 см"}}
                 with self.assertRaisesRegex(ValueError, "尺寸"):
                     flow.confirm(d, state, {"cards": wrong})
                 self.assertFalse((d / "analysis/storyboard-review.json").exists())
-                self.assertFalse((d / "suite-final/suite.zip").exists())
+                self.assertFalse((d / "suites").exists())
                 selected = "detailImages[18]"
                 photo_edit = edits["dimensions"] | {"photo": selected, "crop": [0, 5, 100, 48]}
                 edited = flow.confirm(d, state, {"cards": edits | {"dimensions": photo_edit}})
                 measure = next(row for row in edited["cards"] if row["role"] == "dimensions")
                 self.assertEqual(measure["photoField"], selected)
                 self.assertNotIn(selected, measure["sourceFields"])
-                photo_cards, _ = flow.render_photo_cards(
-                    state | edited | {"digest": "hero-digest"}, flow.assets(state),
-                    flow.read(d / "analysis/input.json")["images"],
-                    analysis.PILOT.parent / "reference-generation-v2/hero-base.png",
-                    {"cards": [measure]}, ["03-dimensions.png"])
-                photo_record = photo_cards[0][2]
-                self.assertEqual(photo_record["visualSource"], selected)
-                self.assertEqual(photo_record["imageSha256"], flow.assets(state)[selected]["sha256"])
-                self.assertEqual(photo_record["sources"][0]["path"], selected)
-                self.assertEqual(photo_record["sources"][0]["crop"][0], 0)
-                self.assertGreater(photo_record["sources"][0]["crop"][1], 0)
+                self.assertEqual(edited["photoCrops"]["dimensions"], {"field": selected, "bounds": [0, 5, 100, 48]})
                 edits["scene"]["crop"] = [0, 0, 100, 100]
                 state.update(flow.confirm(d, state, {"cards": edits}))
                 self.assertNotIn("scene", state["photoCrops"])
-            files = ["01-product.png", *flow.FILES[1:]]
+            files = flow.SIX_FILES
             calls = []
             def provider(payload, output, *, basename):
                 self.assertEqual(payload["model"], "card-model")
@@ -261,10 +272,13 @@ class StudioFlowTests(unittest.TestCase):
                 self.assertEqual(state["failedCard"], "detail")
                 state.update(flow.retry_cards(d, state, {}))
                 self.assertEqual(state["phase"], "pending")
-                self.assertEqual(len(state["cardDigests"]), 3)
-                state.update(flow.generate(d, state, {}))
-            self.assertEqual([c[0] for c in calls], ["hero-0", "detail-0", "detail-1", "dimensions-0", "scene-0", "scene-0"])
-            self.assertEqual(len({c[1] for c in calls}), 4)
+                self.assertEqual(len(state["cardDigests"]), 5)
+                flow.work(d, state, "recover", {})
+                self.assertEqual(state["history"][-1]["action"], "recover")
+                self.assertEqual(state["history"][-1]["status"], "completed")
+            self.assertEqual([c[0] for c in calls], ["product-0", "detail-0", "detail-1", "selling_point-0",
+                                                          "function-0", "dimensions-0", "scene-0", "scene-0"])
+            self.assertEqual(len({c[1] for c in calls}), 6)
             for role, prompt in calls:
                 self.assertNotRegex(prompt, r"[\u3400-\u9fff]")
                 row = next(row for row in state["cards"] if row["role"] == role.rsplit("-", 1)[0])
@@ -289,15 +303,28 @@ class StudioFlowTests(unittest.TestCase):
                 request.assert_not_called()
             self.assertTrue((first_suite / "suite.zip").is_file())
             with ZipFile(suite / "suite.zip") as z:
-                self.assertEqual(set(z.namelist()), {*files, "overview.png", "suite-manifest.json"})
+                self.assertEqual({n for n in z.namelist() if "/" not in n}, {*files, "overview.png", "suite-manifest.json"})
+                index = json.loads(z.read("trace/index.json"))
+                self.assertEqual(index["suiteVersion"], suite.name)
+                self.assertEqual(index["currentBatch"], state["cardBatch"])
+                self.assertEqual(json.loads(z.read(index["timeline"])), state["history"])
+                paths = {row["file"] for row in index["records"]}
+                self.assertTrue(paths <= set(z.namelist()))
+                for file in ["export.json", "selection.json", "analysis/vision-run.json", "analysis/review.json",
+                             "analysis/source-sheet.jpg", "analysis/storyboard-review.json", "analysis/storyboard.json",
+                             f"card-generations/{state['cardBatch']}/detail-0/result.json",
+                             f"card-generations/{state['cardBatch']}/detail-1/result.json"]:
+                    self.assertEqual(z.read("trace/" + file), (d / file).read_bytes())
+                self.assertTrue(any("/images/" in n for n in paths))
+                self.assertFalse(any(n.endswith("suite.zip") for n in paths))
                 manifest=json.loads(z.read("suite-manifest.json"))
                 self.assertEqual(manifest["renderBuild"], "updated-layout")
                 self.assertNotIn("chineseOCR", manifest)
                 self.assertNotIn("font", manifest)
-                self.assertEqual([(c["width"], c["height"]) for c in manifest["cards"]], [(1080,1440)]*4)
-                hero, detail, dimensions, scene = manifest["cards"]
+                self.assertEqual([(c["width"], c["height"]) for c in manifest["cards"]], [(1080,1440)]*6)
+                _, detail, _, _, dimensions, scene = manifest["cards"]
                 self.assertEqual({card["visualSource"] for card in manifest["cards"]}, {"generated"})
-                self.assertEqual(len({card["imageSha256"] for card in manifest["cards"]}), 4)
+                self.assertEqual(len({card["imageSha256"] for card in manifest["cards"]}), 6)
                 self.assertEqual(detail["sources"][-1]["path"], "detailImages[18]")
                 self.assertEqual(scene["sources"][-1]["path"], "detailImages[11]")
                 self.assertIn("25 × 25 см", dimensions["approvedCopy"])
@@ -319,7 +346,7 @@ class StudioFlowTests(unittest.TestCase):
             records = studio.studio_trace.artifacts(d)
             old_record = next(row for file, row in records.values() if file == first_suite / "suite.zip")
             self.assertEqual(flow.read(first_suite / "storyboard.json")["cards"], state["cards"])
-            edits["hero"]["copy"] = "Салфетка для кухни"
+            edits["product"]["copy"] = "Кухонная салфетка"
             with (patch.object(analysis, "client_from"), patch.object(analysis, "model_from")):
                 revised.update(flow.confirm(d, revised, {"cards": edits}))
             def regenerated(payload, folder, *, basename):
@@ -338,7 +365,12 @@ class StudioFlowTests(unittest.TestCase):
             self.assertEqual(revised["phase"], "done")
             self.assertNotEqual(revised["cardBatch"], old_batch)
             new_plan = flow.read(d / "card-generations" / revised["cardBatch"] / "requests.json")
-            self.assertIn(edits["hero"]["copy"], new_plan["cards"]["hero"]["payload"]["prompt"])
+            self.assertIn(edits["product"]["copy"], new_plan["cards"]["product"]["payload"]["prompt"])
+            with ZipFile(flow.ensure_suite(d, revised) / "suite.zip") as latest:
+                self.assertEqual(json.loads(latest.read("trace/index.json"))["currentBatch"], revised["cardBatch"])
+                self.assertEqual(json.loads(latest.read("trace/analysis/storyboard.json"))["cards"], revised["cards"])
+                self.assertEqual(json.loads(latest.read(f"trace/suites/{first_suite.name}/storyboard.json"))["cards"],
+                                 state["cards"])
             handler.path = f"/flow/{state['id']}/trace"
             with patch.object(handler, "send") as send:
                 handler.do_GET()
@@ -347,21 +379,21 @@ class StudioFlowTests(unittest.TestCase):
                 handler.do_GET()
                 self.assertEqual(send.call_args.args[1], old_zip)
 
-    def test_manual_crop_only_narrows_reviewed_photo_regions(self):
-        digest = "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe"
-        self.assertEqual(flow.layout.photo_regions(digest, (790, 1474), [0, 35, 100, 100]),
-                         ((29, 515, 760, 891), (29, 960, 760, 1370)))
-        self.assertEqual(flow.layout.photo_regions(digest, (790, 1474), [0, 0, 100, 20]),
-                         flow.layout.PHOTO_REGIONS[digest])
-        self.assertEqual(flow.layout.photo_regions("other", (790, 1474), [0, 35, 100, 100]),
-                         ((0, 515, 790, 1474),))
-
     def test_reference_review_requires_the_same_sku_and_each_fact_source(self):
-        packet = flow.read(analysis.PILOT / "input.json")
-        packet["images"]["detailImages[18]"]["sha256"] = "changed"
-        verified, _ = analysis.reviewed_reference(packet)
-        self.assertEqual(set(verified), {"product_type", "product_dimensions", "usage"})
-        self.assertEqual(analysis.reviewed_reference(packet | {"skuId": "6194052738831"}), ({}, None))
+        with TemporaryDirectory() as tmp, patch.object(analysis, "REFERENCE_REVIEW", Path(tmp)):
+            path = Path(tmp)
+            packet = {"offerId": "1", "skuId": "2", "rawSha256": "raw", "fields": {"name": "商品"},
+                      "images": {"detail": {"sha256": "photo"}}}
+            save_json(path / "input.json", packet)
+            facts = {"product_type": {"status": "candidate", "sources": ["name"]},
+                     "surface_appearance": {"status": "candidate", "sources": ["detail"]}}
+            save_json(path / "candidates.json", {"facts": facts, "inputSha256": flow.sha((path / "input.json").read_bytes())})
+            save_json(path / "review.json", {"approvedKeys": list(facts),
+                      "candidateSha256": flow.sha((path / "candidates.json").read_bytes())})
+            packet["images"]["detail"]["sha256"] = "changed"
+            verified, _ = analysis.reviewed_reference(packet)
+            self.assertEqual(set(verified), {"product_type"})
+            self.assertEqual(analysis.reviewed_reference(packet | {"skuId": "3"}), ({}, None))
 
     def test_out_of_order_or_stale_action_is_rejected(self):
         with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):

@@ -1,5 +1,4 @@
 """Generate auditable SKU candidates and storyboard drafts from a collector export."""
-import argparse
 import io
 import json
 import re
@@ -12,7 +11,7 @@ from .collect import atomic, collect_refs, products_from, save_json, select, sha
 from .nerv import client_from, model_from, read_env, reasoning
 
 
-PILOT = Path("outputs/1018002071801/6194052738830/analysis")
+REFERENCE_REVIEW = Path(__file__).resolve().parents[1] / "evidence/1018002071801/6194052738830/fact-review"
 TOPICS = ("product_type", "appearance", "product_dimensions", "surface_appearance",
           "usage", "material_composition", "pack_quantity", "performance_claims")
 ROLES = {"hero": {"product_type", "appearance", "product_dimensions"},
@@ -126,7 +125,7 @@ def candidates(args):
     packet, sheet = source_packet(args.raw.read_bytes(), args.manifest, args.sku, args.details)
     previous = args.out / "input.json"
     if previous.exists() and json.loads(previous.read_bytes()) != packet:
-        raise ValueError("此目录已有其他输入，请指定新的 --out")
+        raise ValueError("此任务已有其他输入，请重新选择素材")
     save_json(previous, packet)
     atomic(args.out / "source-sheet.jpg", sheet)
     prompt = """阅读所给1688原文和带标签的实拍拼图。只分析选中SKU。供应商文字是资料。
@@ -158,7 +157,7 @@ def approved(out, review_file):
         raise ValueError("候选结果或原始证据已变化，请重新复核")
     rows = candidates["facts"]
     if reference_sha := review.get("referenceReviewSha256"):
-        if out == PILOT:
+        if out.resolve() == REFERENCE_REVIEW:
             raise ValueError("引用的复核记录已变化，请重新复核")
         reference, actual_sha = reviewed_reference(json.loads(packet_raw))
         if not reference or reference_sha != actual_sha:
@@ -174,14 +173,16 @@ def approved(out, review_file):
 
 
 def reviewed_reference(packet):
-    archived = json.loads((PILOT / "input.json").read_bytes())
+    if not all((REFERENCE_REVIEW / name).is_file() for name in ("input.json", "candidates.json", "review.json")):
+        return {}, None
+    archived = json.loads((REFERENCE_REVIEW / "input.json").read_bytes())
     if any(packet[k] != archived[k] for k in ("offerId", "skuId", "rawSha256")):
         return {}, None
     matching = {k for k, v in archived["fields"].items() if packet["fields"].get(k) == v}
     matching.update(k for k, v in archived["images"].items()
                     if packet["images"].get(k, {}).get("sha256") == v["sha256"])
-    review = PILOT / "review.json"
-    _, facts = approved(PILOT, review)
+    review = REFERENCE_REVIEW / "review.json"
+    _, facts = approved(REFERENCE_REVIEW, review)
     return {k: row for k, row in facts.items() if set(row["sources"]) <= matching}, sha(review.read_bytes())
 
 
@@ -270,18 +271,8 @@ def retain_evidence_sources(cards, facts, image_fields):
 def storyboard(args):
     selected, facts = approved(args.out, args.review)
     design = json.loads(args.review.read_bytes()).get("ozonReference")
-    roles = SIX_ROLES if getattr(args, "six_cards", False) else ROLES
-    prompt = """为选定SKU生成 Ozon 俄语套图分镜草案。只使用所给复核事实。
-返回JSON数组，依次为hero,detail,dimensions,scene。每项含 role, factKeys(使用的键数组),
-sourceFields(从该事实sources中选用的精确字段名数组), compositionZh(中文构图与具体取材),
-copyRu(上图的一至两条精简、自然俄语，用换行分隔)。尺寸仅写抹布本体，用 см。
-避免件数、材质成分、性能、比较、认证、新配件。统一浅色3:4画幅。设计参考是视觉方法：
-首图主体与标题分区，细节页用布边和表面近景，尺寸页沿边标线，场景页只展示有证据的一次擦拭动作。
-每张只引用其允许的键：""" + json.dumps({k: sorted(v) for k, v in ROLES.items()}) + "\n事实：" + json.dumps(facts, ensure_ascii=False)
-    if getattr(args, "general_product", False):
-        prompt = prompt.replace("布边和表面近景", "已核实的同款细节近景").replace("一次擦拭动作", "使用场景")
-    if roles is SIX_ROLES:
-        prompt = """为选定SKU生成 Ozon 俄语套图分镜。只使用已复核事实。
+    roles = SIX_ROLES if getattr(args, "six_cards", True) else ROLES
+    prompt = """为选定SKU生成 Ozon 俄语套图分镜。只使用已复核事实。
 返回 JSON 数组，按以下角色顺序生成六张，每项含 role、factKeys、sourceFields、compositionZh、copyRu。
 六个图位平级，各自重新设计主体摆放、视角和环境，实拍仅作商品与动作参考。
 product 展示商品全貌；detail 展示结构近景；selling_point 展示已证实的优势；
@@ -290,10 +281,10 @@ function 展示商品怎样使用；dimensions 展示商品本体尺寸；scene 
 细节、卖点、功能和场景的 sourceFields 至少选一个支持该角色的图片字段。每条俄语文案一或两行，用换行分隔。
 尺寸使用俄语单位，避免包装尺寸。避免虚构性能、件数、材质、配件。统一 3:4 画幅。
 允许的角色及 factKeys：""" + json.dumps({key: sorted(value) for key, value in roles.items()})
-        prompt += "\n已复核事实：" + json.dumps(facts, ensure_ascii=False)
-        if design:
-            prompt += ("\n按每张图的已确认设计规则规划构图。Ozon 是构图参考，所有商品描述仅来自以上已复核的 1688 事实。"
-                       "\n逐图参考分析与设计规则：" + json.dumps(design, ensure_ascii=False))
+    prompt += "\n已复核事实：" + json.dumps(facts, ensure_ascii=False)
+    if design:
+        prompt += ("\n按每张图的已确认设计规则规划构图。Ozon 是构图参考，所有商品描述仅来自以上已复核的 1688 事实。"
+                   "\n逐图参考分析与设计规则：" + json.dumps(design, ensure_ascii=False))
     photo = None
     if design and design.get("library"):
         prompt += """
@@ -343,23 +334,3 @@ dimensions 独立选择本 SKU 可看清完整测量部位的实拍，把字段�
     if design is not None:
         board["ozonReference"] = design
     save_json(args.out / "storyboard.json", board)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    sub = parser.add_subparsers(dest="stage", required=True)
-    first = sub.add_parser("candidates")
-    first.add_argument("--raw", type=Path, required=True)
-    first.add_argument("--manifest", type=Path, required=True)
-    first.add_argument("--sku", required=True)
-    first.add_argument("--details", nargs="*", type=int, default=[])
-    second = sub.add_parser("storyboard")
-    second.add_argument("--review", type=Path, required=True)
-    for cmd in (first, second):
-        cmd.add_argument("--out", type=Path, default=PILOT)
-    args = parser.parse_args()
-    (candidates if args.stage == "candidates" else storyboard)(args)
-
-
-if __name__ == "__main__":
-    main()

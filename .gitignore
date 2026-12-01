@@ -2,15 +2,15 @@
 .env.*
 !.env.example
 .venv/
+.venv-win/
 __pycache__/
-data/inbox/*
-!data/inbox/.gitkeep
-data/collected/
-outputs/**/image-request.lock
 .DS_Store
-/delivery/
-
-/.local/image-api/
-/.local/runs/
-
 /.vscode/
+
+/.local/
+/data/
+/delivery/
+/outputs/
+# Existing tracked sample inputs and Ozon library files support the workbench.
+/samples/
+/evidence/

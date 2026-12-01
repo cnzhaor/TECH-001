@@ -88,7 +88,7 @@ function importUI() {
   add("h2","导入 1688 商品");
   add("p","在 1688 商品详情页用题包采集插件导出 JSON，再选择导出文件。");
   link("打开采集插件说明 ↗","https://github.com/ndjefn/-/blob/main/tests/TECH-001/materials/collector/README.md").target="_blank";
-  const actions=add("div",null); actions.className="flow-actions";
+  const actions=add("div",null);
   const field=add("input",null,add("label","选择商品 JSON",actions)); field.type="file"; field.accept=".json,application/json";
   field.onchange=()=>run(async()=>{ const f=field.files[0]; if(!f)return;
     if(f.size>4*1024*1024)throw Error("文件超过 4 MiB，请按商品分别导出。");
@@ -238,7 +238,7 @@ function referenceUI() {
   }
   button("保存规则并生成俄语分镜",()=>billed("将核实事实和生图规则提交给推理模型，使用测试额度。继续吗？",
     "reason",()=>step("plan",{
-      keys:state.factKeys, cardCount:6,
+      keys:state.factKeys,
       designRules:Object.fromEntries(Object.entries(rules).map(([role,input])=>[role,input.value])),
       photoLayouts:Object.fromEntries(Object.entries(layouts).map(([role,input])=>[role,input.value]))
     })));
@@ -358,7 +358,8 @@ function plannedUI() {
 }
 function generationUI() {
   const complete=Object.keys(state.cardDigests || {}).length;
-  add("h2",state.currentCard || "逐图生成");
+  add("h2",state.autoRecover && state.phase === "pending"
+    ? "等待 AI 返回" + (state.currentCard || "生成结果") : state.currentCard || "逐图生成");
   add("p",`已生成 ${complete} / ${state.cards.length} 张`);
   if (state.phase === "failed") {
     button("重试失败图并继续",()=>billed("将重新提交失败图位，并继续生成余下图位。继续吗？",
@@ -377,6 +378,7 @@ function doneUI(){
     source.target="_blank"; source.rel="noopener";
   }
   const artifact = file => media(file) + "?version=" + state.suiteVersion;
+  add("p","ZIP 包含成图和全过程留痕。解压后从 trace/index.json 查看本版记录。");
   const dl=link("下载整套 ZIP",artifact("suite.zip")); dl.download="商品套图.zip"; dl.className="button primary";
   button("返回调整分镜",()=>step("revise"),true);
   const grid=add("div",null); grid.className="gallery";
@@ -435,6 +437,32 @@ async function loadTrace(){
 $("trace").ontoggle=loadTrace;
 $("reload-trace").onclick=loadTrace;
 let traceTask;
+function processingMessage(task) {
+  const action = task.activeAction;
+  if (action === "translate") return "AI 正在翻译分镜的构图说明";
+  if (action === "recover") return "正在查询 AI 生图结果";
+  if (task.phase === "pending" && task.currentCard === "打包套图") return "正在打包套图";
+  if (task.phase === "pending" && task.currentCard) {
+    const total = task.cards?.length;
+    const next = (task.cards || []).findIndex(card => roleNames[card.role] === task.currentCard) + 1;
+    const position = total && next > 0 && next <= total ? "（第 " + next + " / " + total + " 张）" : "";
+    return "AI 正在生成" + task.currentCard + position;
+  }
+  if (action === "recommend") return "AI 正在对照规格实拍挑选详情图";
+  if (action === "retry_cards" && task.currentCard) return "AI 正在重试" + task.currentCard;
+  const byPhase = {
+    select: "正在读取商品实拍",
+    assets: "AI 正在分析实拍与商品事实",
+    facts: action === "plan" ? "AI 正在生成俄语分镜" : "AI 正在选择 Ozon 参考图",
+    references: "AI 正在生成俄语分镜",
+    board: "正在校验分镜",
+    planned: "正在准备逐图生成请求",
+    pending: "正在查询生图进度",
+    failed: "正在准备重试失败图位"
+  };
+  return byPhase[task.phase] || "正在处理当前步骤";
+}
+
 function draw(){
   const trace = $("trace");
   trace.hidden = !state;
@@ -445,10 +473,14 @@ function draw(){
   $("steps").replaceChildren(...phases.map(([name,items])=>{const n=node("span",name); if(items.includes(phase))n.setAttribute("aria-current","step");return n;}));
   panel.setAttribute("aria-busy",String(!!state?.busy));
   msg(state?.message||"");
-  if(state?.busy){add("h2",state.activeAction === "recommend" ? "AI 正在对照规格实拍挑选详情图" : "正在"+({select:"读取商品实拍",assets:"分析商品事实",facts:"从题包图库选择参考",
-    references:"生成俄语分镜",board:"校验分镜",
-    planned:"准备逐图生成",pending:state.currentCard || "逐图生成"}[phase]||"处理")); add("p","进度会自动更新。");
-    poll=setTimeout(refresh,1000);return;}
+  if (state?.busy) {
+    const title = processingMessage(state);
+    add("h2",title);
+    const progress = add("progress",null);
+    progress.setAttribute("aria-label",title);
+    poll=setTimeout(refresh,1000);
+    return;
+  }
   if(state?.skuName) add("small",state.skuName+" · SKU "+state.sku);
   ({import:importUI,select:selectUI,assets:assetsUI,facts:factsUI,references:referenceUI,board:boardUI,planned:plannedUI,
     pending:generationUI,failed:generationUI,done:doneUI})[phase]();

@@ -1,11 +1,9 @@
-"""Small Nerv client for the TECH-001 first-image pipeline."""
+"""Model discovery and reasoning requests for the workbench."""
 
-import argparse
 import base64
 import json
 import os
 import re
-import sys
 import time
 import unicodedata
 from pathlib import Path
@@ -201,39 +199,3 @@ def reasoning(client, model, prompt, reference=None, protocol="responses"):
         raise NervError(record | {"error": "text_output_missing", "model": model})
     return answer, record | {"model": safe_id(result.get("model")) or model,
                              "responseId": safe_id(result.get("id"))}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["discover", "text"])
-    parser.add_argument("--env", type=Path, default=DEFAULT_ENV)
-    parser.add_argument("--model")
-    parser.add_argument("--protocol", choices=["responses", "chat/completions"], default="responses")
-    args = parser.parse_args()
-    config = read_env(args.env)
-    if args.action == "text":
-        try:
-            model = model_from(config, "REASONING", args.model)
-            answer, record = reasoning(client_from(config, "REASONING"), model,
-                                       "Reply with exactly NERV_OK.", protocol=args.protocol)
-            print(json.dumps(record | {"reply": answer, "passed": answer.strip() == "NERV_OK"},
-                             ensure_ascii=False))
-            return answer.strip() != "NERV_OK"
-        except (NervError, ValueError) as exc:
-            print(str(exc), file=sys.stderr)
-            return 1
-    failures = 0
-    for category in ("REASONING", "IMAGE"):
-        try:
-            models, record = client_from(config, category).models()
-            print(json.dumps({"category": category, **record, "models": [
-                {k: model[k] for k in ("id", "owned_by", "supported_endpoint_types", "type", "modalities")
-                 if k in model} for model in models]}, ensure_ascii=False))
-        except (NervError, ValueError) as exc:
-            print(json.dumps({"category": category, "diagnostic": str(exc)}, ensure_ascii=False))
-            failures += 1
-    return bool(failures)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
