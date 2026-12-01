@@ -27,36 +27,36 @@ def artifacts(d, *, include_suites=True):
     root = d.resolve()
     records = {}
 
-    def add(file, group, title):
+    def add(file, group, title, *, ai=False):
         if not file.is_file() or not file.resolve().is_relative_to(root):
             return
         modified = file.stat().st_mtime
         token = sha(file.relative_to(d).as_posix().encode())
         records[token] = (file, {"file": "record-" + token, "group": group, "title": title,
-                                "format": file.suffix[1:], "updated": modified})
+                                "format": file.suffix[1:], "updated": modified, "ai": ai})
 
     add(d / "export.json", "商品与实拍", "采集插件原始导出")
     add(d / "selection.json", "商品与实拍", "选入分析的详情图编号")
     for file in (d / "photo-selection").glob("*/*.json"):
         if re.fullmatch(r"page-\d+|final", file.stem):
-            add(file, "商品与实拍", "AI 选图 · " + file.stem)
+            add(file, "商品与实拍", "AI 选图 · " + file.stem, ai=True)
     for folder in [d / "analysis", *sorted(d.glob("analysis-*"))]:
         group = "事实与分镜" if folder.name == "analysis" else "历史分析 · " + folder.name[-8:]
         for name, title in ANALYSIS_FILES.items():
-            add(folder / name, group, title)
+            add(folder / name, group, title, ai=name in {"vision-run.json", "planner-run.json"})
         for file in folder.glob("reference-selection-*.json"):
-            add(file, group, "Ozon 参考选取记录")
+            add(file, group, "Ozon 参考选取记录", ai=True)
         for file in folder.glob("brief-translation-*.json"):
-            add(file, group, "英文构图翻译记录")
+            add(file, group, "英文构图翻译记录", ai=True)
     for file in d.glob("planner-*.json"):
-        add(file, "历史分镜", "分镜模型请求与回复")
+        add(file, "历史分镜", "分镜模型请求与回复", ai=True)
     for folder in sorted((d / "card-generations").glob("*")):
         group = "逐图生成 · " + folder.name[:8]
         add(folder / "requests.json", group, "本批次逐图请求")
         for result in sorted(folder.glob("*/result.json")):
             role, _, attempt = result.parent.name.rpartition("-")
             if role in NAMES and attempt.isdecimal():
-                add(result, group, f"{NAMES[role]} · 第 {int(attempt) + 1} 次请求与结果")
+                add(result, group, f"{NAMES[role]} · 第 {int(attempt) + 1} 次请求与结果", ai=True)
     if not include_suites:
         return records
     for folder in sorted((d / "suites").glob("*")):

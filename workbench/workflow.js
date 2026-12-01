@@ -391,6 +391,11 @@ function doneUI(){
     }
   }
 }
+const aiActions = new Set(["recommend","analyze","references","plan","generate","retry_cards"]);
+const mixedAiActions = new Set(["collect_recommend","confirm_generate","auto_generate"]);
+function traceBadge(item, label) {
+  item.append(node("span", label, "trace-badge"));
+}
 let traceRequest = 0;
 async function loadTrace(){
   const id = state?.id;
@@ -412,8 +417,12 @@ async function loadTrace(){
       add("summary","操作时间线",details);
       const timeline = add("ol",null,details);
       for (const event of history) {
-        add("li",new Date(event.at).toLocaleString()+" · "+(actions[event.action] || event.action)
-          +" · "+(statuses[event.status] || event.status)+(event.message ? " · "+event.message : ""),timeline);
+        const item = add("li",null,timeline);
+        if (aiActions.has(event.action)) traceBadge(item,"AI 操作");
+        if (mixedAiActions.has(event.action)) traceBadge(item,"含 AI 操作");
+        if (event.action === "recover") traceBadge(item,"跟进 AI 生图");
+        item.append(new Date(event.at).toLocaleString()+" · "+(actions[event.action] || event.action)
+          +" · "+(statuses[event.status] || event.status)+(event.message ? " · "+event.message : ""));
       }
     }
     const groups = new Map();
@@ -424,6 +433,7 @@ async function loadTrace(){
         groups.set(row.group,add("ul",null,section));
       }
       const li = add("li",null,groups.get(row.group));
+      if (row.ai) traceBadge(li,"AI 操作");
       const a = link(row.title,media(row.file),li);
       a.target="_blank"; a.rel="noopener";
       if (row.format === "zip") a.download="商品套图.zip";

@@ -33,6 +33,7 @@ h2 { font-size: 25px; line-height: 1.25; letter-spacing: -.025em; }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: clamp(17px, 2.4vw, 27px); }
 details { border-top: 1px solid var(--line); }
 summary { cursor: pointer; padding: 11px 0; font-weight: 620; font-size: 14px; }
+.trace-badge { display: inline-block; margin-inline-end: .5em; padding: 0 .55em; border-radius: 4px; background: #e2eddf; color: #294d38; font-size: .8em; font-weight: 700; white-space: nowrap; }
 
 .flow { padding-bottom: 44px; }
 .flow #steps { display:flex; flex-wrap:wrap; gap:8px 20px; margin:20px 0; font-size:14px; color:var(--muted); }
