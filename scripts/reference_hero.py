@@ -7,7 +7,8 @@ from pathlib import Path
 
 from .collect import image_url, sha
 from .hero import DEFAULT_FACTS, reference
-from .image_smoke import PAYLOAD, run
+from .nerv import read_env
+from .image_smoke import image_parameters, run
 from .product_analysis import PILOT, approved, validate_plan
 from .suite import approved_fact
 
@@ -15,7 +16,7 @@ OUT = PILOT.parent / "reference-generation"
 PRIVATE = Path(".local/image-api") / "6194052738830-reference"
 
 
-def build_request(analysis, facts_path=DEFAULT_FACTS):
+def reviewed_content(analysis, facts_path):
     facts = json.loads(facts_path.read_bytes())
     item, raw = reference(facts)
     board = json.loads((analysis / "storyboard.json").read_bytes())
@@ -67,7 +68,12 @@ def build_request(analysis, facts_path=DEFAULT_FACTS):
         "surface using soft, directional window light. Keep the fibres legible at thumbnail size.",
         "Render the photographic layer only. Omit all lettering, icons, measurements, other products and packaging.",
     ) if part)
-    return PAYLOAD | {"aspect_ratio": "3:4", "image": images, "prompt": prompt}
+    return {"aspect_ratio": "3:4", "image": images, "prompt": prompt}
+
+
+def build_request(analysis, facts_path=DEFAULT_FACTS):
+    content = reviewed_content(analysis, facts_path)
+    return image_parameters(read_env()) | content
 
 
 @contextmanager

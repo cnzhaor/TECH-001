@@ -17,20 +17,16 @@ class ReferenceRequestTests(unittest.TestCase):
         self.analysis = root / "analysis"
         shutil.copytree(hero.PILOT, self.analysis)
         self.facts = root / "facts.json"
-        facts = json.loads(hero.DEFAULT_FACTS.read_bytes())
-        # The committed sample photos suffice in a clean checkout.
-        for row in [facts["referenceAssets"], *(f["evidence"] for f in facts["facts"])]:
-            for item in row:
-                if "file" in item:
-                    item["file"] = str(Path("samples/1688/images") / Path(item["file"]).name)
-        save_json(self.facts, facts)
+        shutil.copyfile(hero.DEFAULT_FACTS, self.facts)
 
     def test_request_uses_reviewed_composition_and_verified_references(self):
         board_path = self.analysis / "storyboard.json"
         board = json.loads(board_path.read_bytes())
         board["cards"][0]["compositionZh"] += " 柔光从右侧照向布面。"
         save_json(board_path, board)
-        payload = hero.build_request(self.analysis, self.facts)
+        with patch.object(hero, "read_env", return_value={"IMAGE_MODEL": "reference-model"}):
+            payload = hero.build_request(self.analysis, self.facts)
+        self.assertEqual(payload["model"], "reference-model")
         self.assertIn(board["cards"][0]["compositionZh"], payload["prompt"])
         self.assertNotIn(board["cards"][0]["copyRu"], payload["prompt"])
         refs = json.loads(self.facts.read_bytes())["referenceAssets"]

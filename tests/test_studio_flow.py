@@ -83,6 +83,47 @@ class StudioFlowTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "缺少选材结果"):
                 flow.plan(d, state, body)
 
+    def test_model_settings_display_and_update_each_endpoint(self):
+        handler = studio.Handler.__new__(studio.Handler)
+        handler.path = "/configuration"
+        handler.headers = HTTPMessage()
+        handler.headers["Host"] = studio.HOST
+        handler.headers["Origin"] = "http://" + studio.HOST
+        handler.headers["Content-Type"] = "application/json"
+        initial = {"REASONING_BASE_URL": "https://reason.example/v1", "IMAGE_BASE_URL": "https://image.example/v1",
+                   "REASONING_API_KEY": "reason-secret", "IMAGE_API_KEY": "image-secret",
+                   "REASONING_MODEL": "reason-model", "IMAGE_MODEL": "image-model"}
+
+        def post(body):
+            raw = json.dumps(body).encode()
+            handler.rfile = BytesIO(raw)
+            handler.headers["Content-Length"] = str(len(raw))
+            try:
+                handler.do_POST()
+            finally:
+                del handler.headers["Content-Length"]
+
+        with patch.dict(studio.os.environ, initial, clear=True), patch.object(handler, "send") as send:
+            handler.do_GET()
+            expected = {"reason": True, "image": True, "reasonBaseUrl": initial["REASONING_BASE_URL"],
+                        "imageBaseUrl": initial["IMAGE_BASE_URL"], "model": "reason-model", "imageModel": "image-model",
+                        "reasonKeyConfigured": True, "imageKeyConfigured": True}
+            self.assertEqual(json.loads(send.call_args.args[1]), expected)
+            post({"reasonBaseUrl": "https://other.example/v1", "imageBaseUrl": "http://bad.example"})
+            self.assertEqual(send.call_args.args[0], 400)
+            self.assertEqual(studio.configuration(), expected)
+            post({"reasonBaseUrl": "", "imageBaseUrl": "https://new.example/api/", "imageKey": "",
+                  "imageModel": "new-image-model"})
+            self.assertEqual(send.call_args.args[0], 202)
+            self.assertEqual(studio.configuration(), expected | {"imageBaseUrl": "https://new.example/api",
+                                                                 "imageModel": "new-image-model"})
+            self.assertEqual(studio.os.environ["IMAGE_API_KEY"], initial["IMAGE_API_KEY"])
+            studio.os.environ["REASONING_API_KEY"] = ""
+            settings = studio.configuration()
+            self.assertFalse(settings["reasonKeyConfigured"])
+            self.assertFalse(settings["reason"])
+            self.assertEqual(settings["model"], "reason-model")
+
     def test_stale_workflow_page_cannot_read_or_change_a_task(self):
         handler = studio.Handler.__new__(studio.Handler)
         handler.headers = HTTPMessage()
@@ -193,6 +234,7 @@ class StudioFlowTests(unittest.TestCase):
             files = ["01-product.png", *flow.FILES[1:]]
             calls = []
             def provider(payload, output, *, basename):
+                self.assertEqual(payload["model"], "card-model")
                 calls.append((output.name, payload["prompt"]))
                 if output.name == "detail-0":
                     save_json(output/"result.json", {"state": "failed", "request": payload})
@@ -212,7 +254,8 @@ class StudioFlowTests(unittest.TestCase):
                                                      sha256=flow.sha((output/file).read_bytes())))
                 return True
             translated = {r["role"]: "Use the approved SKU shape in soft light." for r in state["cards"]}
-            with patch.object(flow, "submit_reference", provider), patch.object(analysis, "ask", return_value=translated):
+            with (patch.object(flow, "submit_reference", provider), patch.object(analysis, "ask", return_value=translated),
+                  patch.object(flow.card_generation, "read_env", return_value={"IMAGE_MODEL": "card-model"})):
                 state.update(flow.generate(d, state, {}))
                 self.assertEqual(state["phase"], "failed")
                 self.assertEqual(state["failedCard"], "detail")

@@ -8,7 +8,8 @@ from PIL import Image
 
 from . import listing_layout as layout, product_analysis as analysis
 from .collect import image_url, sha
-from .image_smoke import PAYLOAD
+from .nerv import read_env
+from .image_smoke import image_parameters
 
 NAMES = {"product": "商品全貌图", "hero": "商品全貌图", "detail": "细节图", "selling_point": "卖点图",
          "function": "功能图", "dimensions": "尺寸图", "scene": "场景图"}
@@ -50,6 +51,7 @@ def prepare(out, state, board, assets, *, roles=None):
     images = json.loads((out / "input.json").read_bytes())["images"]
     design = board.get("ozonReference") or {}
     rows = [row for row in board["cards"] if roles is None or row["role"] in roles]
+    parameters = image_parameters(read_env())
     briefs = english_briefs(out, rows, facts, design.get("rules", {}))
     cards = {}
     for row in rows:
@@ -91,7 +93,7 @@ def prepare(out, state, board, assets, *, roles=None):
                 prompt += " Draw a single proportionate product diagram using the SKU reference for identity."
         if re.search(r"[\u3400-\u9fff\uf900-\ufaff\U00020000-\U000323af]", prompt):
             raise ValueError("生图请求含中文，请核对英文构图说明和俄语文案。")
-        cards[role] = {"payload": PAYLOAD | {"aspect_ratio": "3:4", "image": urls, "prompt": prompt},
+        cards[role] = {"payload": parameters | {"aspect_ratio": "3:4", "image": urls, "prompt": prompt},
                        "sources": sources, "diagram": diagram, "layout": "model"}
     return cards
 

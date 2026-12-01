@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "offerId": "1018002071801",
+  "skuId": "6194052738830",
+  "cards": [
+    {
+      "role": "product",
+      "visualSource": "generated",
+      "imageSha256": "5227f7876be05b3f18578ef26281d15fb9c09e5216d0327dfd0971dbd6c34f3e",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae"
+        }
+      ],
+      "sourceFields": [
+        "skuList[0]._skuImage",
+        "description/产品类别"
+      ],
+      "factKeys": [
+        "appearance",
+        "product_type"
+      ],
+      "layout": "model",
+      "approvedCopy": [
+        "Салфетка для кухни"
+      ],
+      "designReference": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 1,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-f/wc720/20090591439.jpg",
+        "observation": "顶部大标题、中心靠右的叠布、厨房环境与底部图标条。借鉴主体和标题的分区，。",
+        "reason": "借鉴顶部标题、中心主体与柔和厨房背景的分区，突出本款浅绿底花朵状图案及方形轮廓，适合作为商品识别图。"
+      },
+      "designRule": "以SKU图或detailImages[13、18]中能完整展示本款的实拍为主体，完整露出四边；若均为折叠状态，补拍同款展开全貌。置于奶油白厨房台面，背景轻虚化。上方俄语主标题“Салфетка для кухни”，次级短句“Для мытья посуды и уборки”。保留紫色环、棕色圆点与短条，不改绘为牛油果切面，不添加套装数量。全套统一浅绿、米白与少量棕紫点缀。",
+      "file": "01-product.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "481bafadf0203eac0409cfd8874dc52bf912c1755cf02b27c4f07ebde8783b0e"
+    },
+    {
+      "role": "detail",
+      "visualSource": "generated",
+      "imageSha256": "c6c12e2b4a4108511c99856e0884021c74f91acd3be44e88dc1763c37da3b358",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae"
+        },
+        {
+          "path": "detailImages[18]",
+          "sha256": "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3",
+          "cropPercent": [
+            4,
+            3,
+            97,
+            37
+          ]
+        }
+      ],
+      "sourceFields": [
+        "detailImages[18]"
+      ],
+      "factKeys": [
+        "surface_appearance"
+      ],
+      "layout": "model",
+      "approvedCopy": [
+        "Фактура ткани",
+        "Ворсистая поверхность и обработанный край"
+      ],
+      "designReference": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 6,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-8/wc720/11092690412.jpg",
+        "observation": "近景绒面几乎铺满画面，顶部只有标题和一行副文。",
+        "reason": "大幅绒面近景能呈现本款已核实的细短绒毛状纹理，适合集中解释布面与收边细节。"
+      },
+      "designRule": "选用detailImages[13、18]中纹理最清楚的同款近照，布面占画面约四分之三，斜向布边同时露出细小波浪轮廓及收边线迹。顶部米白留白区放俄语标题“Фактура ткани”，小字“Ворсистая поверхность и обработанный край”。仅对可见部位加两处细引线，保留真实纹理与花纹比例，不延伸为柔软度、材质成分或耐用性能结论。",
+      "file": "02-detail.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "581b2ab6ca2c5b055221b84588ca67ae428deff17fe90ec3e9bf1caf21428066"
+    },
+    {
+      "role": "selling_point",
+      "visualSource": "generated",
+      "imageSha256": "0714614e20a0c570975b59369d3906742cd52dd56ae90b513ed2d1625e385032",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
+          "cropPercent": [
+            3,
+            38,
+            64,
+            90
+          ]
+        }
+      ],
+      "sourceFields": [
+        "skuList[0]._skuImage"
+      ],
+      "factKeys": [
+        "appearance",
+        "surface_appearance"
+      ],
+      "layout": "model",
+      "approvedCopy": [
+        "Узор в деталях",
+        "Светло-зелёный фон и цветочный рисунок"
+      ],
+      "designReference": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 3,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-a/wc720/11092693798.jpg",
+        "observation": "商品堆叠占右侧，左侧集中排布短文案和局部插图。可借鉴左右分区，。",
+        "reason": "借鉴右侧织物陈列、左侧短文案的布局，用本款折叠实拍突出花纹、层叠形态与配色，区别于全貌和纹理特写。"
+      },
+      "designRule": "选SKU图或detailImages[13、18]中同款折叠、卷拢实拍，主体居右，采用柔光米白台面与浅绿背景。沿用照片已有的层叠关系，不复制布片制造套装。左侧主标题“Узор в деталях”，下方两行短句“Светло-зелёный фон”“Цветочный рисунок”。以可见花纹为视觉卖点，不标件数，不将折叠层数解释为数量，不使用吸水、去油或不掉毛等未核实文案。",
+      "file": "03-selling-point.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "873051794628f631e0d56fa7efda76927e44a68561e6f53949b6190d04d97176"
+    },
+    {
+      "role": "function",
+      "visualSource": "generated",
+      "imageSha256": "dc05001325c41ba5d9572e19d6e69d1fee035a80f247a3d10ac95a7becfd17c7",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae"
+        },
+        {
+          "path": "detailImages[14]",
+          "sha256": "530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce",
+          "cropPercent": [
+            4,
+            34,
+            96,
+            97
+          ]
+        }
+      ],
+      "sourceFields": [
+        "detailImages[14]"
+      ],
+      "factKeys": [
+        "usage"
+      ],
+      "layout": "model",
+      "approvedCopy": [
+        "Для мытья посуды",
+        "Протирание тарелок"
+      ],
+      "designReference": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 2,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-q/wc720/11092686434.jpg",
+        "observation": "上部三格区分污渍类型，下部大幅擦拭动作。可借鉴图中动作优先的布局。",
+        "reason": "借鉴大幅擦拭动作优先的布局，以已核实的餐盘、玻璃杯用途说明产品如何使用。"
+      },
+      "designRule": "从detailImages[11、14]中选用花纹一致且接触点清楚的餐盘擦拭实拍作为大画面，保留手、布与盘面的关系；如另有对应玻璃杯实拍，可在侧边放一个小窗。上方俄语标题“Для мытья посуды”，小标签“Тарелки”“Стаканы”分别贴近对应照片。米白背景配浅绿文字块，不制作污渍前后对比，不添加去油率、无痕或干湿两用结论。",
+      "file": "04-function.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "1b7c78bcd6671c4b236d2feface9a680c9d0c34b30205c993f92a20c02732cb4"
+    },
+    {
+      "role": "dimensions",
+      "visualSource": "generated",
+      "imageSha256": "81bd03e735dc6a8a179be7acc9ac532e7e8ae150fbff240e6fade49f35bd0bf5",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae"
+        }
+      ],
+      "sourceFields": [
+        "skuList[0].name",
+        "detailImages[20]"
+      ],
+      "factKeys": [
+        "product_dimensions"
+      ],
+      "layout": "model",
+      "approvedCopy": [
+        "25 × 25 см",
+        "Возможна погрешность ручного измерения"
+      ],
+      "designReference": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 4,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-j/wc720/11092691071.jpg",
+        "observation": "俯拍展开布面，两条尺寸线沿布边，顶部独立标出尺寸，插图补充布边。",
+        "reason": "俯拍展开布面与贴边双向尺寸线，能明确25×25厘米测量的是抹布本体，符合方形织物的尺寸表达。"
+      },
+      "designRule": "独立选用同款平铺实拍，要求四角、两条测量边完整清楚；先核查detailImages[20]是否满足条件，缺少合适照片则制作独立尺寸示意图，保留本款配色与图案特征。顶部俄语标题“Размер”，横纵尺寸线分别沿布边标“25 см”，次级注明“25 × 25 см”。底部小字“Возможна небольшая погрешность ручного измерения”。仅标本体长宽，不添加厚度、包装尺寸或折叠尺寸。",
+      "file": "05-dimensions.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "6e3ae764ecb862ec5fa2a0241dd832fae8221c9596c4ff9777a9436ee81718e3"
+    },
+    {
+      "role": "scene",
+      "visualSource": "generated",
+      "imageSha256": "a9dcb84930d9c3981dd07331eb1d23156d32ccc22e477718dae49646198ef0b9",
+      "sources": [
+        {
+          "path": "skuList[0]._skuImage",
+          "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae"
+        },
+        {
+          "path": "detailImages[11]",
+          "sha256": "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe",
+          "cropPercent": [
+            4,
+            65,
+            96,
+            94
+          ]
+        }
+      ],
+      "sourceFields": [
+        "detailImages[11]"
+      ],
+      "factKeys": [
+        "usage"
+      ],
+      "layout": "model",
+      "approvedCopy": [
+        "Для уборки на кухне",
+        "Протирание деревянных поверхностей"
+      ],
+      "designReference": {
+        "id": "6058774631",
+        "name": "透明热收缩袋",
+        "productUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "originalName": "透明热收缩袋",
+        "originalUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "summary": "以厨房操作开场，局部引线解释结构。连续步骤和场景图分别回答怎么用与用在哪里。",
+        "number": 10,
+        "imageUrl": "https://ir.ozone.ru/s3/multimedia-1-p/wc720/20928842305.jpg",
+        "observation": "无字厨房图在整套末尾交代产品的场景效果。",
+        "reason": "借鉴厨房环境占主要画幅、少文字的场景收尾方式，呈现本款在家用木质表面擦拭中的使用情境。"
+      },
+      "designRule": "从detailImages[11、14]中选用同款擦拭木质表面的实拍，保留实际手部动作，扩展为柔和日光厨房台面的中景；周边仅用少量杯盘交代环境，避免遮挡抹布。左上放小型俄语标题“Для уборки на кухне”，副文“Протирание деревянных поверхностей”。延续米白、浅绿和浅木色，以环境关系为主，不再拼接餐盘动作或纹理小窗，不表现未经验证的清洁效果。",
+      "file": "06-scene.png",
+      "width": 1080,
+      "height": 1440,
+      "sha256": "565aab5b2d4821b8690d44dd40c2eea51057aa39726cd40a8bc44c35f8939ae2"
+    }
+  ],
+  "stage": "final",
+  "storyboardSha256": "9ccfbb3de49c768ffa89ff4b09bf754998688ad4cf6f0dd22f9c2f24fbfe0392",
+  "renderBuild": "ca3e51e29d59f40b5f91438e59508ce0ec8e32694089510f89d3015c97cefccc",
+  "ozonReference": {
+    "library": "ozon-task-10",
+    "selections": {
+      "product": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 1,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-f/wc720/20090591439.jpg",
+        "observation": "顶部大标题、中心靠右的叠布、厨房环境与底部图标条。借鉴主体和标题的分区，。",
+        "reason": "借鉴顶部标题、中心主体与柔和厨房背景的分区，突出本款浅绿底花朵状图案及方形轮廓，适合作为商品识别图。"
+      },
+      "detail": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 6,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-8/wc720/11092690412.jpg",
+        "observation": "近景绒面几乎铺满画面，顶部只有标题和一行副文。",
+        "reason": "大幅绒面近景能呈现本款已核实的细短绒毛状纹理，适合集中解释布面与收边细节。"
+      },
+      "selling_point": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 3,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-a/wc720/11092693798.jpg",
+        "observation": "商品堆叠占右侧，左侧集中排布短文案和局部插图。可借鉴左右分区，。",
+        "reason": "借鉴右侧织物陈列、左侧短文案的布局，用本款折叠实拍突出花纹、层叠形态与配色，区别于全貌和纹理特写。"
+      },
+      "function": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 2,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-q/wc720/11092686434.jpg",
+        "observation": "上部三格区分污渍类型，下部大幅擦拭动作。可借鉴图中动作优先的布局。",
+        "reason": "借鉴大幅擦拭动作优先的布局，以已核实的餐盘、玻璃杯用途说明产品如何使用。"
+      },
+      "dimensions": {
+        "id": "4057875552",
+        "name": "小方巾",
+        "productUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "originalName": "橄榄色小方巾",
+        "originalUrl": "https://www.ozon.ru/product/nabor-polotenets-mahrovyh-dlya-kuhni-dlya-ruk-dlya-litsa-30h30-6-sht-tsv-olivka-4057875552/",
+        "summary": "暖色厨房主图配俄语大标题，之后用动作、尺寸、纹理和场景交替说明。尺寸线贴边，局部照片占据大部分画面。",
+        "number": 4,
+        "imageUrl": "https://ir-20.ozone.ru/s3/multimedia-1-j/wc720/11092691071.jpg",
+        "observation": "俯拍展开布面，两条尺寸线沿布边，顶部独立标出尺寸，插图补充布边。",
+        "reason": "俯拍展开布面与贴边双向尺寸线，能明确25×25厘米测量的是抹布本体，符合方形织物的尺寸表达。"
+      },
+      "scene": {
+        "id": "6058774631",
+        "name": "透明热收缩袋",
+        "productUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "originalName": "透明热收缩袋",
+        "originalUrl": "https://www.ozon.ru/product/prozrachnyypakety-termousadochnye-60x70-sm-50-sht-prozrachnyy-6058774631/",
+        "summary": "以厨房操作开场，局部引线解释结构。连续步骤和场景图分别回答怎么用与用在哪里。",
+        "number": 10,
+        "imageUrl": "https://ir.ozone.ru/s3/multimedia-1-p/wc720/20928842305.jpg",
+        "observation": "无字厨房图在整套末尾交代产品的场景效果。",
+        "reason": "借鉴厨房环境占主要画幅、少文字的场景收尾方式，呈现本款在家用木质表面擦拭中的使用情境。"
+      }
+    },
+    "rules": {
+      "product": "以SKU图或detailImages[13、18]中能完整展示本款的实拍为主体，完整露出四边；若均为折叠状态，补拍同款展开全貌。置于奶油白厨房台面，背景轻虚化。上方俄语主标题“Салфетка для кухни”，次级短句“Для мытья посуды и уборки”。保留紫色环、棕色圆点与短条，不改绘为牛油果切面，不添加套装数量。全套统一浅绿、米白与少量棕紫点缀。",
+      "detail": "选用detailImages[13、18]中纹理最清楚的同款近照，布面占画面约四分之三，斜向布边同时露出细小波浪轮廓及收边线迹。顶部米白留白区放俄语标题“Фактура ткани”，小字“Ворсистая поверхность и обработанный край”。仅对可见部位加两处细引线，保留真实纹理与花纹比例，不延伸为柔软度、材质成分或耐用性能结论。",
+      "selling_point": "选SKU图或detailImages[13、18]中同款折叠、卷拢实拍，主体居右，采用柔光米白台面与浅绿背景。沿用照片已有的层叠关系，不复制布片制造套装。左侧主标题“Узор в деталях”，下方两行短句“Светло-зелёный фон”“Цветочный рисунок”。以可见花纹为视觉卖点，不标件数，不将折叠层数解释为数量，不使用吸水、去油或不掉毛等未核实文案。",
+      "function": "从detailImages[11、14]中选用花纹一致且接触点清楚的餐盘擦拭实拍作为大画面，保留手、布与盘面的关系；如另有对应玻璃杯实拍，可在侧边放一个小窗。上方俄语标题“Для мытья посуды”，小标签“Тарелки”“Стаканы”分别贴近对应照片。米白背景配浅绿文字块，不制作污渍前后对比，不添加去油率、无痕或干湿两用结论。",
+      "dimensions": "独立选用同款平铺实拍，要求四角、两条测量边完整清楚；先核查detailImages[20]是否满足条件，缺少合适照片则制作独立尺寸示意图，保留本款配色与图案特征。顶部俄语标题“Размер”，横纵尺寸线分别沿布边标“25 см”，次级注明“25 × 25 см”。底部小字“Возможна небольшая погрешность ручного измерения”。仅标本体长宽，不添加厚度、包装尺寸或折叠尺寸。",
+      "scene": "从detailImages[11、14]中选用同款擦拭木质表面的实拍，保留实际手部动作，扩展为柔和日光厨房台面的中景；周边仅用少量杯盘交代环境，避免遮挡抹布。左上放小型俄语标题“Для уборки на кухне”，副文“Протирание деревянных поверхностей”。延续米白、浅绿和浅木色，以环境关系为主，不再拼接餐盘动作或纹理小窗，不表现未经验证的清洁效果。"
+    },
+    "photoLayouts": {
+      "detail": "light",
+      "selling_point": "light",
+      "function": "light",
+      "scene": "light"
+    }
+  }
+}

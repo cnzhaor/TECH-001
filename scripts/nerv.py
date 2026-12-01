@@ -25,7 +25,10 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def read_env(path):
+DEFAULT_ENV = Path(__file__).resolve().parents[1] / ".env"
+
+
+def read_env(path=DEFAULT_ENV):
     values = {}
     if path.is_file():
         for line in path.read_text(encoding="utf-8-sig").splitlines():
@@ -40,13 +43,17 @@ def safe_id(value):
     return value if isinstance(value, str) and re.fullmatch(r"[\w.:/-]{1,160}", value) else None
 
 
+def api_base_url(value):
+    parts = urlsplit(value)
+    if (parts.scheme != "https" or not parts.hostname or parts.username is not None
+            or parts.password is not None or parts.query or parts.fragment):
+        raise ValueError("Nerv 地址应为不含账号、查询参数或片段的 HTTPS API 地址")
+    return value.rstrip("/")
+
+
 class Nerv:
     def __init__(self, base_url, key):
-        parts = urlsplit(base_url)
-        if (parts.scheme != "https" or not parts.hostname or parts.username is not None
-                or parts.password is not None or parts.query or parts.fragment):
-            raise ValueError("Nerv 地址应为不含账号、查询参数或片段的 HTTPS API 地址")
-        self.base = base_url.rstrip("/")
+        self.base = api_base_url(base_url)
         self._key = key
         self._opener = build_opener(NoRedirect())
 
@@ -199,7 +206,7 @@ def reasoning(client, model, prompt, reference=None, protocol="responses"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["discover", "text"])
-    parser.add_argument("--env", type=Path, default=Path(".env"))
+    parser.add_argument("--env", type=Path, default=DEFAULT_ENV)
     parser.add_argument("--model")
     parser.add_argument("--protocol", choices=["responses", "chat/completions"], default="responses")
     args = parser.parse_args()

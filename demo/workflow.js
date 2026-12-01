@@ -403,6 +403,16 @@ function draw(){
 }
 async function config(){
   configuration=await api("/configuration");
+  const fields = $("settings-form").elements;
+  for (const field of ["reasonBaseUrl","imageBaseUrl"]) {
+    fields.namedItem(field).placeholder=configuration[field] || "https://…";
+  }
+  for (const field of ["model","imageModel"]) {
+    fields.namedItem(field).placeholder=configuration[field] || "未配置";
+  }
+  for (const field of ["reasonKey","imageKey"]) {
+    fields.namedItem(field).placeholder=configuration[field+"Configured"] ? "已配置" : "未配置";
+  }
   $("connections").textContent="推理模型"+(configuration.reason?"已配置":"待配置")+" · 生图模型"+(configuration.image?"已配置":"待配置");
 }
 $("settings-form").onsubmit=e=>{e.preventDefault(); run(async()=>{

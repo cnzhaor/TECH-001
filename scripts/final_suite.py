@@ -9,7 +9,7 @@ from PIL import Image
 from .collect import sha
 from .hero import DEFAULT_FACTS, font_path, reference
 from .product_analysis import PILOT, approved, validate_plan
-from .reference_hero import OUT, build_request
+from .reference_hero import OUT, reviewed_content
 from . import listing_layout
 from .suite import approved_fact, png_bytes, write_frames
 
@@ -39,7 +39,7 @@ def render_run(run_dir, output, override=None, facts_path=DEFAULT_FACTS):
     base = (generation / result["file"]).read_bytes()
     # The submitted v1 sample used the SKU image alone. Validate both images for later runs.
     images = result["request"]["image"]
-    expected_images = [ref["url"]] if len(images) == 1 else build_request(analysis, facts_path)["image"]
+    expected_images = [ref["url"]] if len(images) == 1 else reviewed_content(analysis, facts_path)["image"]
     if (result["state"] != "delivered" or result["sha256"] != sha(base)
             or qa["acceptedBaseSha256"] != sha(base) or qa["referenceSha256"] != ref["sha256"]
             or images != expected_images or qa["storyboardSha256"] != sha(board_raw)):

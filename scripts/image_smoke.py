@@ -13,14 +13,10 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, build_opener
 
 from .collect import atomic, inspect_image, save_json, sha
-from .nerv import NoRedirect, client_from, read_env, safe_id
+from .nerv import NoRedirect, client_from, model_from, read_env, safe_id
 
-BASE = "https://www.nervgate.com/v1"
-MODEL = "GPT-Image-2.5-Flare"
 OUT = Path("outputs/image-api/flare-2.5-smoke")
 PRIVATE = Path(".local/image-api/flare-2.5-smoke")
-PAYLOAD = {"model": MODEL, "prompt": "A simple red ceramic mug on a white background, studio product photography, no text.",
-           "n": 1, "image_size": "1K", "aspect_ratio": "1:1", "response_format": "b64_json"}
 LIMIT = 32 * 1024 * 1024
 opener = build_opener(NoRedirect())
 
@@ -37,37 +33,50 @@ def read(req, limit, timeout):
         return resp.status, resp.headers, raw
 
 
-def preflight(config, request=PAYLOAD):
-    status, _, raw = read(Request("https://www.nervgate.com/api/v1/nerv-images/catalog/public"), LIMIT, 30)
+def image_parameters(config):
+    return {"model": model_from(config, "IMAGE", None), "image_size": "1K",
+            "n": 1, "response_format": "b64_json"}
+
+
+def preflight(client, request):
+    catalog_url = urljoin(client.base, "/api/v1/nerv-images/catalog/public")
+    status, _, raw = read(Request(catalog_url), LIMIT, 30)
     if status != 200:
         raise ValueError("public_catalog_unavailable")
     catalog = json.loads(raw)["data"]
-    offer = next(row for row in catalog["offers"] if row["model"] == MODEL and row["available"]
-                 and row["currency"] == "CNY")
-    tier = next(row for row in offer["tiers"] if row["id"] == "1K" and row["selectable"])
+    tiers = (tier for offer in catalog["offers"]
+             if offer["model"] == request["model"] and offer["available"] and offer["currency"] == "CNY"
+             for tier in offer["tiers"] if tier["id"] == request["image_size"] and tier["selectable"])
+    tier = next(tiers, None)
+    if tier is None:
+        raise ValueError("价格目录中找不到所选模型对应的分辨率档位")
     if Decimal(tier["effective_unit_price"]) > Decimal("0.05"):
         raise ValueError("public_price_changed")
-    models, meta = client_from(config, "IMAGE").models()
-    if MODEL not in [row.get("id") for row in models]:
+    models, meta = client.models()
+    if request["model"] not in [row.get("id") for row in models]:
         raise ValueError("model_missing_from_key_catalog")
     return {"publicCatalogRevision": catalog["revision"], "publicCnyPerImage": tier["effective_unit_price"],
             "modelCheck": meta, "request": request, "startedUtc": datetime.now(timezone.utc).isoformat(),
             "events": [], "state": "prepared"}
 
 
-def recovery_url(state):
+def recovery_url(base, state):
     if state.get("receipt"):
-        return BASE + "/images/results/" + state["receipt"] + "?response_format=b64_json"
+        return base + "/images/results/" + state["receipt"] + "?response_format=b64_json"
     lookup_id = "nerv-idem-" + sha(state["idempotencyKey"].strip().encode("utf-8"))
-    return BASE + "/images/requests/" + lookup_id + "?response_format=b64_json"
+    return base + "/images/requests/" + lookup_id + "?response_format=b64_json"
 
 
 def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_ratio=(1, 1), basename="red-mug"):
-    payload = PAYLOAD if payload is None else payload
-    config = read_env(Path(".env"))
-    if config.get("IMAGE_BASE_URL", "").rstrip("/") != BASE or not config.get("IMAGE_API_KEY"):
-        raise ValueError("check_image_credentials")
+    config = read_env()
+    client = client_from(config, "IMAGE")
+    base = client.base
     auth = {"Authorization": "Bearer " + config["IMAGE_API_KEY"]}
+    if payload is None and allow_create:
+        payload = image_parameters(config) | {
+            "prompt": "A simple red ceramic mug on a white background, studio product photography, no text.",
+            "aspect_ratio": "1:1",
+        }
     record = out / "result.json"
     state_file = private / "request.json"
     if state_file.exists():
@@ -79,14 +88,17 @@ def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_
             if sha((out / record_data["file"]).read_bytes()) != record_data["sha256"]:
                 raise ValueError("local_image_hash_mismatch")
             return True
+        # Older request files predate configurable endpoints and all came from this server.
+        if state.get("baseUrl", "https://www.nervgate.com/v1") != base:
+            raise ValueError("请恢复此请求原先的 IMAGE_BASE_URL 后再查询结果")
         post = False
     else:
         if record.exists():
             raise ValueError("existing_report_without_private_state")
         if not allow_create:
             raise ValueError("original_operation_missing")
-        record_data = preflight(config, payload)
-        state = {"idempotencyKey": "nerv-studio-" + str(uuid.uuid4())}
+        record_data = preflight(client, payload)
+        state = {"baseUrl": base, "idempotencyKey": "nerv-studio-" + str(uuid.uuid4())}
         save_json(record, record_data)
         save_json(state_file, state)
         post = True
@@ -95,13 +107,13 @@ def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_
             time.sleep(10)
         if post:
             route = "generations"
-            req = Request(BASE + "/images/generations", data=json.dumps(payload).encode(),
+            req = Request(base + "/images/generations", data=json.dumps(payload).encode(),
                           headers=auth | {"Content-Type": "application/json", "Idempotency-Key": state["idempotencyKey"]})
             post = False
         else:
             receipt = state.get("receipt")
             route = "results" if receipt else "requests"
-            req = Request(recovery_url(state), headers=auth)
+            req = Request(recovery_url(base, state), headers=auth)
         event = {"operation": route, "atUtc": datetime.now(timezone.utc).isoformat()}
         if route == "requests":
             event["lookupMethod"] = "sha256"
@@ -133,9 +145,9 @@ def run(out=OUT, private=PRIVATE, *, allow_create=False, payload=None, expected_
                 if item.get("b64_json"):
                     image = base64.b64decode(item["b64_json"], validate=True)
                 else:
-                    url = urljoin(BASE + "/", item["url"])
+                    url = urljoin(base + "/", item["url"])
                     parts = urlsplit(url)
-                    if parts.scheme != "https" or parts.netloc != "www.nervgate.com":
+                    if parts.scheme != "https" or parts.netloc != urlsplit(base).netloc:
                         raise ValueError("review_result_host")
                     code, _, image = read(Request(url), LIMIT, 60)
                     if code != 200:

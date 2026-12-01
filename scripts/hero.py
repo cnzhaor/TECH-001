@@ -18,10 +18,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 if __package__:
     from .collect import atomic, save_json
-    from .nerv import NervError, NoRedirect, client_from, model_from, read_env, reasoning, safe_id
+    from .nerv import DEFAULT_ENV, NervError, NoRedirect, client_from, model_from, read_env, reasoning, safe_id
 else:
     from collect import atomic, save_json
-    from nerv import NervError, NoRedirect, client_from, model_from, read_env, reasoning, safe_id
+    from nerv import DEFAULT_ENV, NervError, NoRedirect, client_from, model_from, read_env, reasoning, safe_id
 
 DEFAULT_FACTS = Path("evidence/1018002071801/6194052738830/facts.json")
 DEFAULT_OUTPUT = Path("outputs/1018002071801/6194052738830/hero")
@@ -338,7 +338,7 @@ def main():
     parser.add_argument("action", choices=("verify", "generate", "render", "preview-local"))
     parser.add_argument("--facts", type=Path, default=DEFAULT_FACTS)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--env", type=Path, default=Path(".env"))
+    parser.add_argument("--env", type=Path, default=DEFAULT_ENV)
     parser.add_argument("--reasoning-model")
     parser.add_argument("--image-model")
     modes = ("edits-multipart", "edits-async", "edits-json", "responses-image")
@@ -352,7 +352,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     save_json(args.out / "plan.json", plan)
     if args.action == "verify":
-        model = model_from(config, "REASONING", args.reasoning_model or config.get("REASONING_MODEL") or "gpt-6.2-sol")
+        model = model_from(config, "REASONING", args.reasoning_model)
         verify_reasoning(config, model, raw, args.out / "nerv-probes.json")
         print("Nerv 文本和商品读图验证通过")
         return
@@ -364,7 +364,7 @@ def main():
         if (evidence.get("referenceSha256") != asset["sha256"]
                 or not evidence.get("vision", {}).get("passed")):
             raise ValueError("请先运行 verify 验证该商品图片")
-        model = model_from(config, "IMAGE", args.image_model or config.get("IMAGE_MODEL") or "GPT-Image-2")
+        model = model_from(config, "IMAGE", args.image_model)
         mode = args.image_mode or config.get("IMAGE_MODE") or "edits-multipart"
         if mode not in modes:
             raise ValueError("未识别的 IMAGE_MODE")

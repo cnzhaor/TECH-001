@@ -8,9 +8,12 @@
 <section class="panel" id="workspace" aria-live="polite" aria-busy="true"></section>
 <p id="feedback" role="status"></p>
 <details class="panel" id="settings"><summary>模型连接设置</summary><p id="connections"></p>
-<form id="settings-form"><p>填写招聘方提供的 NervGate 授权，仅在本次启动期间使用。留空可沿用原配置。</p>
+<form id="settings-form"><p>接口地址、模型和密钥从项目根目录的 .env 读取。在下方修改并应用，仅对本次启动生效。留空沿用当前值。</p>
+<label>推理接口地址<input name="reasonBaseUrl" type="url" autocomplete="off"></label>
 <label>推理模型名称<input name="model" autocomplete="off"></label>
 <label>推理密钥<input name="reasonKey" type="password" autocomplete="off"></label>
+<label>生图接口地址<input name="imageBaseUrl" type="url" autocomplete="off"></label>
+<label>生图模型名称<input name="imageModel" autocomplete="off"></label>
 <label>生图密钥<input name="imageKey" type="password" autocomplete="off"></label>
 <button class="button secondary">应用设置</button></form></details>
 </main></body></html>

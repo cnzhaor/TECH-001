@@ -72,7 +72,7 @@ def ask(prompt, photo, output):
         if cached["prompt"] != prompt or (photo and cached.get("sheetSha256") != sha(photo)):
             raise ValueError("模型输入已改变，请选新的 --out 保留原始记录")
         return parse_answer(cached["answer"])
-    config = read_env(Path(".env"))
+    config = read_env()
     answer, meta = reasoning(client_from(config, "REASONING"), model_from(config, "REASONING", None),
                              prompt, ("image/jpeg", photo) if photo else None)
     record = {"prompt": prompt, "answer": answer, "modelRun": meta}

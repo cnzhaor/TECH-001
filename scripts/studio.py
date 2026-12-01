@@ -17,8 +17,7 @@ from urllib.request import urlopen
 from .collect import save_json, sha
 from .final_suite import render_run
 from .hero import DEFAULT_FACTS, reference
-from .image_smoke import BASE
-from .nerv import read_env
+from .nerv import api_base_url, read_env
 from .reference_hero import PILOT, generate_reference
 from . import studio_flow as flow
 
@@ -54,24 +53,34 @@ def current():
     return read(pointer)["id"] if pointer.exists() else ""
 
 
+def configuration():
+    config = read_env()
+    result = {}
+    for kind, prefix, model_field in (("reason", "REASONING", "model"), ("image", "IMAGE", "imageModel")):
+        try:
+            base = api_base_url(config.get(prefix + "_BASE_URL", ""))
+        except ValueError:
+            base = ""
+        model = config.get(prefix + "_MODEL", "")
+        has_key = bool(config.get(prefix + "_API_KEY"))
+        result[kind + "BaseUrl"] = base
+        result[model_field] = model
+        result[kind + "KeyConfigured"] = has_key
+        result[kind] = bool(base and model and has_key)
+    return result
+
+
 def state():
     job = current()
     status = read(JOBS / job / "status.json") if job else {"phase": "ready"}
     if status["phase"] == "busy" and active != job:
         status = {"phase": "interrupted", "message": "上次操作中断，可继续这次任务。"}
-    config = read_env(Path(".env"))
-    return dict(status, id=job, configured=bool(config.get("IMAGE_API_KEY") and
-                config.get("IMAGE_BASE_URL", "").rstrip("/") == BASE))
+    return dict(status, id=job, configured=configuration()["image"])
 
 
 def prepare(path):
     shutil.copytree(PILOT, path / "analysis")
-    facts = read(DEFAULT_FACTS)
-    for group in [facts["referenceAssets"], *(row["evidence"] for row in facts["facts"])]:
-        for item in group:
-            if "file" in item:
-                item["file"] = str(Path("samples/1688/images") / Path(item["file"]).name)
-    save_json(path / "facts.json", facts)
+    shutil.copyfile(DEFAULT_FACTS, path / "facts.json")
 
 
 def candidate(path):
@@ -141,7 +150,7 @@ def start(action, expected, digest):
             if now["phase"] in {"pending", "interrupted"} and action == "online":
                 raise ValueError("请先继续原任务，确认上次生图结果。")
             if action == "online" and not now["configured"]:
-                raise ValueError("请先在本机 .env 中配置 IMAGE_BASE_URL 和 IMAGE_API_KEY。")
+                raise ValueError("请先在本机 .env 中配置 IMAGE_BASE_URL、IMAGE_API_KEY 和 IMAGE_MODEL。")
             path = JOBS / uuid.uuid4().hex
             prepare(path)
             mode = action
@@ -196,10 +205,7 @@ class Handler(BaseHTTPRequestHandler):
         if route == "/version":
             return self.send(200, json.dumps({"build": BUILD}).encode())
         if route == "/configuration":
-            config = read_env(Path(".env"))
-            return self.send(200, json.dumps({"reason": all(config.get(k) for k in
-                    ("REASONING_MODEL", "REASONING_API_KEY", "REASONING_BASE_URL")),
-                    "image": bool(config.get("IMAGE_API_KEY") and config.get("IMAGE_BASE_URL", "").rstrip("/") == BASE)}).encode())
+            return self.send(200, json.dumps(configuration()).encode())
         if route == "/state":
             with lock:
                 snapshot = state()
@@ -286,14 +292,18 @@ class Handler(BaseHTTPRequestHandler):
                 result = flow.create_sample(body.get("sample", "dishcloth"))
             elif self.path == "/configuration":
                 body = json.loads(raw)
-                for field in ("reasonKey", "imageKey", "model"):
-                    if not isinstance(body.get(field, ""), str) or not re.fullmatch(r"[^\x00-\x1f\x7f]{0,512}", body.get(field, "")):
+                if not isinstance(body, dict):
+                    raise ValueError("模型连接设置格式无效。")
+                updates = {}
+                for field, setting in (("reasonBaseUrl", "REASONING_BASE_URL"), ("imageBaseUrl", "IMAGE_BASE_URL"),
+                                       ("reasonKey", "REASONING_API_KEY"), ("imageKey", "IMAGE_API_KEY"),
+                                       ("model", "REASONING_MODEL"), ("imageModel", "IMAGE_MODEL")):
+                    value = body.get(field, "")
+                    if not isinstance(value, str) or not re.fullmatch(r"[^\x00-\x1f\x7f]{0,512}", value):
                         raise ValueError("配置包含无效字符。")
-                for key, prefix in (("reasonKey", "REASONING"), ("imageKey", "IMAGE")):
-                    if body.get(key):
-                        os.environ.update({prefix+"_BASE_URL": BASE, prefix+"_API_KEY": body[key]})
-                if body.get("model"):
-                    os.environ["REASONING_MODEL"] = body["model"]
+                    if value:
+                        updates[setting] = api_base_url(value.strip()) if setting.endswith("_BASE_URL") else value
+                os.environ.update(updates)
                 result = {"saved": True}
             elif self.path == "/flow-action":
                 body = json.loads(raw)

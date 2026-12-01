@@ -18,7 +18,7 @@ function display(s) {
   el("result").hidden = s.phase !== "done";
   el("config").textContent = s.configured
     ? "在线生成每次调用模型生成一张底图，使用测试额度。已审核底图可直接排版。"
-    : "在线生成需要在本机 .env 填写 IMAGE_BASE_URL 和 IMAGE_API_KEY。现在可使用已审核底图。";
+    : "在线生成需要在本机 .env 填写 IMAGE_BASE_URL、IMAGE_API_KEY 和 IMAGE_MODEL。现在可使用已审核底图。";
   const messages = {ready: "请选择底图来源。", busy: "正在处理。页面会自动显示本次结果。",
     review: "新底图已返回，等待你核对。", done: s.mode === "online"
       ? "已用本次确认的新底图生成四张图。" : "已用样例中审核过的底图生成四张图。"};

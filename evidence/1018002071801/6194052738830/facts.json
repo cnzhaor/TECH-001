@@ -4,8 +4,8 @@
   "offerId": "1018002071801",
   "sourceUrl": "https://detail.1688.com/offer/1018002071801.html",
   "rawSha256": "0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0",
-  "rawFile": "data/collected/raw/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0.json",
-  "sourceManifest": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/manifest.json",
+  "rawFile": "samples/1688/export.json",
+  "sourceManifest": "samples/1688/manifest.json",
   "selectedSku": {
     "skuId": "6194052738830",
     "fieldPath": "skuList[0]",
@@ -59,7 +59,7 @@
           "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
           "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+          "file": "samples/1688/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
           "region": "主体区域",
           "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
         },
@@ -69,7 +69,7 @@
           "assetId": "fb92942ea3f9569f3c3ddbfbb435ddac166071124e2289a78c8bcd3a0617a9fa",
           "sha256": "56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01DeLxsL1CtiAswUj7v_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
+          "file": "samples/1688/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
           "region": "参数表品名、材质、尺寸和颜色行",
           "observation": "牛油果绿抹布，珊瑚绒材质，25*25cm，牛油果绿。"
         }
@@ -102,7 +102,7 @@
           "assetId": "fb92942ea3f9569f3c3ddbfbb435ddac166071124e2289a78c8bcd3a0617a9fa",
           "sha256": "56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01DeLxsL1CtiAswUj7v_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
+          "file": "samples/1688/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
           "region": "参数表品名、材质、尺寸和颜色行",
           "observation": "牛油果绿抹布，珊瑚绒材质，25*25cm，牛油果绿。"
         }
@@ -126,7 +126,7 @@
           "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
           "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+          "file": "samples/1688/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
           "region": "主体区域",
           "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
         },
@@ -136,7 +136,7 @@
           "assetId": "3dccafe84c939f58ad1603d2b6a0f93da3c44caeca39a34b680e3654fe3b58d0",
           "sha256": "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01xixPby1CtiAtNtB3x_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3.jpeg",
+          "file": "samples/1688/images/97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3.jpeg",
           "region": "上半部分边缘近景与下半部分卷起近景",
           "observation": "同款浅绿果形印花，绒面与布边细节。"
         }
@@ -169,7 +169,7 @@
           "assetId": "f14157bbc3dddf724c154f68f666201ea5d0926362422b102da2b31b2a1b4fda",
           "sha256": "530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN012v0rav1CtiAtkDA1C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce.jpeg",
+          "file": "samples/1688/images/530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce.jpeg",
           "region": "下方使用示意",
           "observation": "浅绿果形印花抹布擦拭盘子。"
         },
@@ -179,7 +179,7 @@
           "assetId": "d6da79c823fdce022afeabd2d5fbb8543e8ad42c9202ba574152107a32eb1e73",
           "sha256": "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01cEhrnr1CtiAsT80iN_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe.jpeg",
+          "file": "samples/1688/images/1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe.jpeg",
           "region": "上方照片内的手、玻璃杯和布面",
           "observation": "浅绿色果形印花布擦拭玻璃杯。"
         }
@@ -207,7 +207,7 @@
           "assetId": "fb92942ea3f9569f3c3ddbfbb435ddac166071124e2289a78c8bcd3a0617a9fa",
           "sha256": "56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01DeLxsL1CtiAswUj7v_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
+          "file": "samples/1688/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
           "region": "参数表品名、材质、尺寸和颜色行",
           "observation": "牛油果绿抹布，珊瑚绒材质，25*25cm，牛油果绿。"
         }
@@ -233,7 +233,7 @@
           "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
           "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+          "file": "samples/1688/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
           "region": "主体区域",
           "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
         }
@@ -254,7 +254,7 @@
           "assetId": "f14157bbc3dddf724c154f68f666201ea5d0926362422b102da2b31b2a1b4fda",
           "sha256": "530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN012v0rav1CtiAtkDA1C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce.jpeg",
+          "file": "samples/1688/images/530eca8a5857e50156e7e6238c4033f1dca5dc485191aee37543551427ea04ce.jpeg",
           "region": "标题区",
           "observation": "吸水吸油"
         },
@@ -264,7 +264,7 @@
           "assetId": "34647fdb17f446c6e62526995a3cf5cc3b3853f12f37014afbe1f09794e46ab2",
           "sha256": "bb070e83eae82dee039bcd300328d528963034d28200ee719f4cdfe7985bd8c2",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01tydwQw1CtiAtkCHyF_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/bb070e83eae82dee039bcd300328d528963034d28200ee719f4cdfe7985bd8c2.jpeg",
+          "file": "samples/1688/images/bb070e83eae82dee039bcd300328d528963034d28200ee719f4cdfe7985bd8c2.jpeg",
           "region": "标题下方橙色条",
           "observation": "吸水 · 不吸油"
         }
@@ -295,7 +295,7 @@
           "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
           "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+          "file": "samples/1688/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
           "region": "主体区域",
           "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
         }
@@ -321,7 +321,7 @@
           "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
           "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
           "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
-          "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+          "file": "samples/1688/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
           "region": "主体区域",
           "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
         }
@@ -357,7 +357,7 @@
       "assetId": "b39f39a66b4ba3b9c2bebaaed6f5c501aa13e67d7802d940327468e0d25da9d0",
       "sha256": "0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae",
       "url": "https://cbu01.alicdn.com/img/ibank/O1CN01AcDYBB1CtiAtk6v3C_!!2216851400139-0-cib.jpg",
-      "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
+      "file": "samples/1688/images/0ed6d77a51da9abfe9672931206859903c95ce702342f00ac7db47dbaf9d76ae.jpeg",
       "region": "主体区域",
       "observation": "浅绿底色，重复果形印花，带绒面质感。图中陈列多块。"
     },
@@ -367,7 +367,7 @@
       "assetId": "fb92942ea3f9569f3c3ddbfbb435ddac166071124e2289a78c8bcd3a0617a9fa",
       "sha256": "56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684",
       "url": "https://cbu01.alicdn.com/img/ibank/O1CN01DeLxsL1CtiAswUj7v_!!2216851400139-0-cib.jpg",
-      "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
+      "file": "samples/1688/images/56e37e5470bc34e91a4ad5b9c4fab773de5bcf15cd4be272919330d787d2e684.jpeg",
       "region": "参数表品名、材质、尺寸和颜色行",
       "observation": "牛油果绿抹布，珊瑚绒材质，25*25cm，牛油果绿。"
     },
@@ -377,7 +377,7 @@
       "assetId": "3dccafe84c939f58ad1603d2b6a0f93da3c44caeca39a34b680e3654fe3b58d0",
       "sha256": "97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3",
       "url": "https://cbu01.alicdn.com/img/ibank/O1CN01xixPby1CtiAtNtB3x_!!2216851400139-0-cib.jpg",
-      "file": "data/collected/1018002071801/0a982a4f5fcda3ea3ea3c9bdaf86df1fd5b538f8d90df63ebe0610f3799646c0/all-skus/images/97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3.jpeg",
+      "file": "samples/1688/images/97f48f41acfcc32d0abb6911b26266e0a6112a38aa5b17fe1f4c63c221618ec3.jpeg",
       "region": "上半部分边缘近景与下半部分卷起近景",
       "observation": "同款浅绿果形印花，绒面与布边细节。"
     }
