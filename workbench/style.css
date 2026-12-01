@@ -55,6 +55,9 @@ summary { cursor: pointer; padding: 11px 0; font-weight: 620; font-size: 14px; }
 .flow #feedback { margin:12px 0; color:var(--plum,#663449); }
 .flow .gallery { margin:20px 0; }
 
+.review-grid { display:grid; gap:16px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.review-grid + p { margin-top:12px; }
+
 @media (max-width: 900px) {
   .shell { width: calc(100% - 44px); }
 }
@@ -63,4 +66,5 @@ summary { cursor: pointer; padding: 11px 0; font-weight: 620; font-size: 14px; }
   .intro { padding-top: 35px; }
   h1 { font-size: clamp(32px, 8vw, 45px); }
   .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .review-grid { grid-template-columns:minmax(0,1fr); }
 }

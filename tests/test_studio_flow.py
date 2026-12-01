@@ -1,13 +1,13 @@
+import errno
 import json
 import shutil
 import unittest
-from contextlib import redirect_stderr
 from http.client import HTTPMessage
-from io import BytesIO, StringIO
+from types import SimpleNamespace
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
-from urllib.error import HTTPError
+from unittest.mock import MagicMock, patch
 from zipfile import ZipFile
 
 from scripts import studio
@@ -15,17 +15,44 @@ from scripts import studio_flow as flow
 from scripts import product_analysis as analysis
 from scripts.collect import save_json
 
+SAMPLES = Path(__file__).resolve().parents[1] / "samples/1688"
+RACK = SAMPLES / "940904738256"
+RACK_SKU = "5840649585397"
+
+
+def fixture_fetch(folder):
+    assets = {row["url"]: row for row in flow.read(folder / "manifest.json")["assets"] if row["status"] == "ready"}
+    return lambda url, offer: (folder / assets[url]["file"]).read_bytes()
+
 
 class StudioFlowTests(unittest.TestCase):
+    def test_caption_overlay_renders_in_requested_band(self):
+        from PIL import Image, ImageChops
+        from scripts.card_generation import caption_layout, render_caption
+
+        source = Image.new("RGB", (1080, 1440), "#808080")
+        copy = "Складная сушилка для посуды\nВыдерживает до 3 кг"
+        styles = ["headline", "badge"]
+        blocks, _ = caption_layout(copy, styles)
+        self.assertEqual([block["style"] for block in blocks], styles)
+        self.assertGreater(blocks[0]["font"].size, blocks[1]["font"].size)
+        for position in ("top", "bottom"):
+            with self.subTest(position=position):
+                result = render_caption(source, copy, position, "dark", styles)
+                difference = ImageChops.difference(result, source)
+                self.assertIsNotNone(difference.getbbox())
+                self.assertIsNone(difference.crop((0, 500, 1080, 900)).getbbox())
+
     def test_live_photo_selection_tracks_sku_and_retries(self):
-        with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):
-            state = flow.create_sample("rack")
+        with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)), \
+                patch.object(flow.collect, "fetch", side_effect=fixture_fetch(RACK)):
+            state = flow.create((RACK / "export.json").read_bytes())
             d = flow.job(state["id"])
             answers = [json.dumps([{"index": 12, "reason": "展示置物场景"}]), "[]",
                        json.dumps([{"index": 99, "reason": "越界"}])]
             with (patch.object(analysis, "reasoning", side_effect=[(a, {}) for a in answers]) as model,
                   patch.object(analysis, "client_from"), patch.object(analysis, "model_from")):
-                flow.work(d, state, "collect_recommend", {"offer": flow.RACK_SAMPLE.name, "sku": flow.RACK_SAMPLE_SKU})
+                flow.work(d, state, "collect_recommend", {"offer": RACK.name, "sku": RACK_SKU})
                 selected = flow.snapshot(d)
                 self.assertEqual(selected["phase"], "assets")
                 self.assertEqual(selected["selectedDetails"], [12])
@@ -85,10 +112,11 @@ class StudioFlowTests(unittest.TestCase):
 
     def test_model_settings_display_and_update_each_endpoint(self):
         handler = studio.Handler.__new__(studio.Handler)
+        handler.server = SimpleNamespace(server_port=studio.PORT)
         handler.path = "/configuration"
         handler.headers = HTTPMessage()
-        handler.headers["Host"] = studio.HOST
-        handler.headers["Origin"] = "http://" + studio.HOST
+        handler.headers["Host"] = handler.host
+        handler.headers["Origin"] = "http://" + handler.host
         handler.headers["Content-Type"] = "application/json"
         initial = {"REASONING_BASE_URL": "https://reason.example/v1", "IMAGE_BASE_URL": "https://image.example/v1",
                    "REASONING_API_KEY": "reason-secret", "IMAGE_API_KEY": "image-secret",
@@ -126,9 +154,10 @@ class StudioFlowTests(unittest.TestCase):
 
     def test_stale_workflow_page_cannot_read_or_change_a_task(self):
         handler = studio.Handler.__new__(studio.Handler)
+        handler.server = SimpleNamespace(server_port=studio.PORT)
         handler.headers = HTTPMessage()
-        handler.headers["Host"] = studio.HOST
-        handler.headers["Origin"] = "http://" + studio.HOST
+        handler.headers["Host"] = handler.host
+        handler.headers["Origin"] = "http://" + handler.host
         handler.headers["Content-Type"] = "application/json"
         verified = {"phase": "facts", "verifiedKeys": ["product_type"]}
         with (patch.object(handler, "send") as send,
@@ -158,34 +187,36 @@ class StudioFlowTests(unittest.TestCase):
                 self.assertIn("重新启动工作台", json.loads(send.call_args.args[1])["message"])
                 job.assert_not_called()
 
-    def test_launcher_reuses_only_the_current_server_build(self):
+    def test_launcher_skips_occupied_port_and_opens_bound_address(self):
         with (patch("sys.argv", ["studio", "--open"]),
-              patch.object(studio.os, "chdir"),
-              patch.object(studio, "ThreadingHTTPServer", side_effect=OSError),
-              patch.object(studio, "urlopen") as request,
+              patch.object(studio, "current_instance", return_value=False),
+              patch.object(studio, "StudioServer") as bind,
               patch.object(studio.webbrowser, "open") as launch):
-            request.side_effect = [
-                BytesIO(b'{"build": "old"}'),
-                HTTPError(None, 404, "", None, None),
-                BytesIO(json.dumps({"build": studio.BUILD}).encode()),
-            ]
-            for listener in ("different build", "legacy listener"):
-                with self.subTest(listener=listener), redirect_stderr(StringIO()) as message:
-                    with self.assertRaises(SystemExit) as failure:
-                        studio.main()
-                    self.assertEqual(failure.exception.code, 1)
-                    self.assertIn("请关闭之前的启动窗口", message.getvalue())
-                    launch.assert_not_called()
+            server = MagicMock()
+            bind.side_effect = [OSError(errno.EADDRINUSE, "busy"), server]
             studio.main()
-            launch.assert_called_once_with("http://" + studio.HOST)
+            self.assertEqual(bind.call_args.args[0], ("127.0.0.1", studio.PORT + 1))
+            launch.assert_called_once_with(f"http://127.0.0.1:{studio.PORT + 1}/")
+            server.serve_forever.assert_called_once()
+
+    def test_launcher_reuses_fallback_even_if_default_is_free(self):
+        with (patch("sys.argv", ["studio", "--open"]),
+              patch.object(studio, "current_instance", side_effect=[False, True]),
+              patch.object(studio, "StudioServer") as bind,
+              patch.object(studio.webbrowser, "open") as launch):
+            studio.main()
+            bind.assert_not_called()
+            launch.assert_called_once_with(f"http://127.0.0.1:{studio.PORT + 1}/")
 
     def test_import_to_zip_uses_reviewed_inputs(self):
         """Exercise real collection, analysis validation, reviews, rendering and packaging."""
         with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):
-            state = flow.create((flow.SAMPLE / "export.json").read_bytes())
+            state = flow.create((SAMPLES / "export.json").read_bytes())
+            state.pop("compositionVersion")
             d = flow.job(state["id"])
             self.assertGreater(len(state["products"][0]["skus"]), 1)
-            state.update(flow.materialize(d, state, {"offer": "1018002071801", "sku": "6194052738830"}))
+            with patch.object(flow.collect, "fetch", side_effect=fixture_fetch(SAMPLES)):
+                state.update(flow.materialize(d, state, {"offer": "1018002071801", "sku": "6194052738830"}))
             # Synthetic model replies exercise the workflow without a saved generation run.
             sku_field = state["skuField"]
             roles = [
@@ -202,6 +233,7 @@ class StudioFlowTests(unittest.TestCase):
                 photo = field if role in flow.PHOTO_ROLES else None
                 cards.append({"role": role, "factKeys": [key], "sourceFields": [field],
                               "copyRu": "25 × 25 см" if role == "dimensions" else "Салфетка",
+                              "copyStyles": ["dimension"] if role == "dimensions" else ["headline"],
                               "compositionZh": "测试构图", "photoField": photo,
                               "crop": [0, 0, 100, 100] if photo else None})
             design = {"library": "test", "rules": dict.fromkeys(analysis.SIX_ROLES, "测试规则"),
@@ -282,19 +314,27 @@ class StudioFlowTests(unittest.TestCase):
             for role, prompt in calls:
                 self.assertNotRegex(prompt, r"[\u3400-\u9fff]")
                 row = next(row for row in state["cards"] if row["role"] == role.rsplit("-", 1)[0])
-                self.assertIn(row["copyRu"], prompt)
+                self.assertNotIn(row["copyRu"], prompt)
+                self.assertIn("Do not render text", prompt)
+            batch_plan = flow.read(d / "card-generations" / state["cardBatch"] / "requests.json")
+            self.assertTrue(all(card["copyLayout"] == "overlay" for card in batch_plan["cards"].values()))
+            self.assertEqual(state["cards"][4]["copyStyles"], ["dimension"])
             self.assertEqual(state["phase"], "done")
             save_json(d / "flow.json", state)
             first_suite = flow.ensure_suite(d, state)
             with patch.object(flow, "RENDER_BUILD", "updated-layout"), patch.object(flow, "submit_reference") as request:
                 handler = studio.Handler.__new__(studio.Handler)
-                handler.headers = {"Host": studio.HOST, "X-Workbench-Build": studio.BUILD}
+                handler.server = SimpleNamespace(server_port=studio.PORT)
+                handler.headers = {"Host": handler.host, "X-Workbench-Build": studio.BUILD}
                 handler.path = f"/flow/{state['id']}/state"
                 with patch.object(handler, "send") as send:
                     handler.do_GET()
                     self.assertEqual(send.call_args.args[0], 200)
                     version = json.loads(send.call_args.args[1])["suiteVersion"]
                     self.assertNotEqual(version, first_suite.name)
+                    handler.path = f"/flow/{state['id']}/suite.zip?version={first_suite.name}"
+                    handler.do_GET()
+                    self.assertEqual(send.call_args.args[1], (first_suite / "suite.zip").read_bytes())
                     handler.path = f"/flow/{state['id']}/suite.zip"
                     handler.do_GET()
                     self.assertEqual(send.call_args.args[0], 200)
@@ -328,13 +368,15 @@ class StudioFlowTests(unittest.TestCase):
                 self.assertEqual(detail["sources"][-1]["path"], "detailImages[18]")
                 self.assertEqual(scene["sources"][-1]["path"], "detailImages[11]")
                 self.assertIn("25 × 25 см", dimensions["approvedCopy"])
+                self.assertEqual(dimensions["copyStyles"], ["dimension"])
                 from PIL import Image, ImageChops
                 for card in manifest["cards"]:
                     role = card["role"]
                     folder = d / "card-generations" / state["cardBatch"] / f"{role}-{state['cardAttempts'].get(role, 0)}"
                     with Image.open(folder / "visual.png") as visual, Image.open(BytesIO(z.read(card["file"]))) as final:
                         expected = visual.resize((1080, 1440), Image.Resampling.LANCZOS)
-                        self.assertIsNone(ImageChops.difference(final, expected).getbbox())
+                        self.assertIsNotNone(ImageChops.difference(final, expected).getbbox())
+                    self.assertEqual(card["copyLayout"], "overlay")
 
             # Reopen a completed job and submit a new batch while keeping the first export accessible.
             old_zip = (first_suite / "suite.zip").read_bytes()
@@ -365,7 +407,8 @@ class StudioFlowTests(unittest.TestCase):
             self.assertEqual(revised["phase"], "done")
             self.assertNotEqual(revised["cardBatch"], old_batch)
             new_plan = flow.read(d / "card-generations" / revised["cardBatch"] / "requests.json")
-            self.assertIn(edits["product"]["copy"], new_plan["cards"]["product"]["payload"]["prompt"])
+            self.assertNotIn(edits["product"]["copy"], new_plan["cards"]["product"]["payload"]["prompt"])
+            self.assertEqual(new_plan["cards"]["product"]["copyLayout"], "overlay")
             with ZipFile(flow.ensure_suite(d, revised) / "suite.zip") as latest:
                 self.assertEqual(json.loads(latest.read("trace/index.json"))["currentBatch"], revised["cardBatch"])
                 self.assertEqual(json.loads(latest.read("trace/analysis/storyboard.json"))["cards"], revised["cards"])
@@ -397,7 +440,7 @@ class StudioFlowTests(unittest.TestCase):
 
     def test_out_of_order_or_stale_action_is_rejected(self):
         with TemporaryDirectory() as tmp, patch.object(flow, "ROOT", Path(tmp)):
-            s = flow.create((flow.SAMPLE/"export.json").read_bytes())
+            s = flow.create((SAMPLES/"export.json").read_bytes())
             for action, rev in [("generate", 0), ("collect", 7)]:
                 with self.assertRaises(ValueError):
                     flow.step(flow.job(s["id"]), action, {"revision": rev})

@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>商品套图工作台 · TECH-001</title><link rel="stylesheet" href="/style.css"><script defer src="/workflow.js?build=__BUILD__"></script>
+<title>商品套图工作台 · TECH-001</title><link rel="stylesheet" href="/style.css"><script defer src="/workflow.js?build=__BUILD__"></script><script defer src="/composition.js?build=__BUILD__"></script>
 </head><body><main class="shell flow">
 <header class="intro"><div><p class="eyebrow">1688 → OZON</p><h1>商品套图工作台</h1></div></header>
 <nav id="steps" aria-label="制作进度"></nav>
 <details class="panel" id="trace" hidden><summary>流程记录</summary>
 <button id="reload-trace" type="button" class="button secondary">刷新记录</button>
+<p id="trace-status" role="status"></p>
 <div id="trace-list" aria-live="polite"></div></details>
 <section class="panel" id="workspace" aria-live="polite" aria-busy="true"></section>
 <p id="feedback" role="status"></p>

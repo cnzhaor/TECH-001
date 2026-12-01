@@ -8,18 +8,27 @@ from zipfile import ZIP_DEFLATED
 from .collect import sha
 from .card_generation import NAMES
 
+TRACE_VERSION = 2
+RESULT_IMAGE = re.compile(r"[a-z0-9_-]+\.(?:png|jpe?g|webp)", re.I)
+
 ANALYSIS_FILES = {
     "input.json": "分析输入", "source-sheet.jpg": "实拍拼图", "vision-run.json": "视觉模型请求与回复",
-    "candidates.json": "候选事实与来源", "review.json": "采用的事实与参考规则",
+    "candidates.json": "候选事实与来源", "evidence-check.json": "事实来源校验",
+    "review.json": "采用的事实与参考规则",
     "planner-run.json": "分镜模型请求与回复", "storyboard-review.json": "分镜修改记录",
     "storyboard.json": "俄语文案与分镜",
 }
 
 
-def log_action(state, action, status):
+def log_action(state, action, status, **details):
+    context = {"operationId": state["operationId"]} if state.get("operationId") else {}
+    if state.get("cardBatch"):
+        context["batch"] = state["cardBatch"]
+    if card := details.get("card"):
+        context["attempt"] = state.get("cardAttempts", {}).get(card, 0) + 1
     state.setdefault("history", []).append({
         "action": action, "status": status, "at": datetime.now(timezone.utc).isoformat(),
-        "phase": state["phase"], "message": state.get("message", ""),
+        "phase": state["phase"], "message": state.get("message", ""), **context, **details,
     })
 
 
@@ -28,9 +37,12 @@ def artifacts(d, *, include_suites=True):
     records = {}
 
     def add(file, group, title, *, ai=False):
-        if not file.is_file() or not file.resolve().is_relative_to(root):
+        try:
+            if not file.is_file() or not file.resolve().is_relative_to(root):
+                return
+            modified = file.stat().st_mtime
+        except OSError:
             return
-        modified = file.stat().st_mtime
         token = sha(file.relative_to(d).as_posix().encode())
         records[token] = (file, {"file": "record-" + token, "group": group, "title": title,
                                 "format": file.suffix[1:], "updated": modified, "ai": ai})
@@ -53,10 +65,28 @@ def artifacts(d, *, include_suites=True):
     for folder in sorted((d / "card-generations").glob("*")):
         group = "逐图生成 · " + folder.name[:8]
         add(folder / "requests.json", group, "本批次逐图请求")
-        for result in sorted(folder.glob("*/result.json")):
-            role, _, attempt = result.parent.name.rpartition("-")
-            if role in NAMES and attempt.isdecimal():
-                add(result, group, f"{NAMES[role]} · 第 {int(attempt) + 1} 次请求与结果", ai=True)
+        add(folder / "storyboard.json", group, "本批次分镜")
+        add(folder / "facts.json", group, "本批次已审核事实")
+        add(folder / "material-checks.json", group, "图位选材校验")
+        for attempt in sorted(folder.glob("*-*")):
+            role, _, number = attempt.name.rpartition("-")
+            if role not in NAMES or not number.isdecimal():
+                continue
+            title = f"{NAMES[role]} · 第 {int(number) + 1} 次"
+            add(attempt / "attempt.json", group, title + " · 输入与裁切")
+            add(attempt / "visual-review.json", group, title + " · 人工复核")
+            add(attempt / "vision-review.json", group, title + " · AI 复核提示", ai=True)
+            add(attempt / "background/result.json", group, title + " · AI 背景请求与结果", ai=True)
+            add(attempt / "generation-error.json", group, title + " · 请求异常", ai=True)
+            add(attempt / "dimension-anchors.json", group, title + " · 尺寸线端点")
+            for location in sorted(attempt.glob("dimension-location-*.json")):
+                add(location, group, title + " · 尺寸端点定位记录", ai=True)
+            result = attempt / "result.json"
+            try:
+                composed = json.loads(result.read_bytes()).get("visualSource") in {"photo", "diagram", "spec"}
+            except (OSError, ValueError, AttributeError):
+                continue
+            add(result, group, title + (" · 本地合成结果" if composed else " · AI 生图请求与结果"), ai=not composed)
     if not include_suites:
         return records
     for folder in sorted((d / "suites").glob("*")):
@@ -72,17 +102,34 @@ def archive_trace(archive, d, state, version):
     """Snapshot the saved task evidence alongside this version's rendered cards."""
     root = d.resolve()
     entries = []
+    written = set()
     records = artifacts(d, include_suites=False)
 
-    def write(file, group, title):
+    def write(file, group, title, *, ai=False):
         if not file.resolve().is_relative_to(root):
             raise ValueError("留痕文件超出当前任务目录。")
         name = "trace/" + file.absolute().relative_to(d.absolute()).as_posix()
+        if name in written:
+            return
         archive.write(file, name, compress_type=ZIP_DEFLATED)
-        entries.append({"file": name, "group": group, "title": title})
+        written.add(name)
+        entries.append({"file": name, "group": group, "title": title, "ai": ai})
 
     for file, row in records.values():
-        write(file, row["group"], row["title"])
+        write(file, row["group"], row["title"], ai=row["ai"])
+        if file.name != "result.json" or not file.is_relative_to(d / "card-generations"):
+            continue
+        result = json.loads(file.read_bytes())
+        image = result.get("file", "")
+        if image and RESULT_IMAGE.fullmatch(image):
+            path = file.with_name(image)
+            if path.is_file():
+                write(path, row["group"], "生成结果底图", ai=row["ai"])
+        if result.get("visualSource") in {"photo", "diagram", "spec"}:
+            for name, label in (("preview.png", "人工审核预览"), ("annotated.png", "带标注底图")):
+                path = file.with_name(name)
+                if path.is_file():
+                    write(path, row["group"], label)
 
     for board in sorted((d / "suites").glob("*/storyboard.json")):
         if re.fullmatch("[0-9a-f]{64}", board.parent.name) and board.parent.name != version:
@@ -114,6 +161,7 @@ def archive_trace(archive, d, state, version):
                          compress_type=ZIP_DEFLATED)
 
     document("timeline.json", state.get("history", []))
-    document("index.json", {"task": d.name, "offerId": state["offer"], "skuId": state["sku"],
+    document("index.json", {"schemaVersion": TRACE_VERSION, "task": d.name,
+                            "offerId": state["offer"], "skuId": state["sku"],
                             "suiteVersion": version, "currentBatch": state.get("cardBatch"),
                             "timeline": "trace/timeline.json", "records": entries})

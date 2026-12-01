@@ -13,10 +13,12 @@ const topics = {product_type:"商品品类", appearance:"外观", product_dimens
   pack_quantity:"包装数量", performance_claims:"性能声明"};
 const roleNames = {product:"商品全貌图",hero:"商品全貌图",detail:"细节图",selling_point:"卖点图",function:"功能图",dimensions:"尺寸图",scene:"场景图"};
 const photoRoles = ["detail","selling_point","function","scene"];
+const cardName = row => row.purpose === "alternate" ? "补充展示图" : roleNames[row.role];
+const copyStyleOptions = [["headline","标题"],["body","正文"],["badge","卖点徽章"],["dimension","尺寸标注"]];
 const phases = [["导入商品",["import"]],["选 SKU 与实拍",["select","assets"]],["核对事实",["facts"]],
-  ["Ozon 参考与规则",["references"]],["审核分镜",["board","planned"]],
+  ["Ozon 样式参考",["references"]],["审核分镜",["board","planned"]],
   ["逐图生成",["pending","failed"]],["下载",["done"]]];
-let state = null, working = false, poll, configuration = {};
+let state = null, working = false, poll, configuration = {}, sampleProducts = [];
 const media = name => "/flow/"+state.id+"/"+name;
 const msg = value => { $("feedback").textContent = value; };
 async function api(path, data) {
@@ -93,21 +95,21 @@ function importUI() {
   field.onchange=()=>run(async()=>{ const f=field.files[0]; if(!f)return;
     if(f.size>4*1024*1024)throw Error("文件超过 4 MiB，请按商品分别导出。");
     adopt(await api("/import",f)); });
-  button("用滤水架示例开始",async()=>adopt(await api("/import-sample",{sample:"rack"})),true,actions);
-  button("用洗碗巾示例开始",async()=>adopt(await api("/import-sample",{sample:"dishcloth"})),true,actions);
-
+  for (const sample of sampleProducts) {
+    button(sample.label,async()=>adopt(await api("/import-sample",{sample:sample.id})),true,actions);
+  }
 }
 function selectUI() {
   add("h2","选择商品和规格");
   const available=state.products.filter(p=>p.skus.length);
   const offer=selectList("商品",available.map(p=>[p.offer,p.name+" · "+p.offer]));
+  const preferredOffer = available.find(product=>product.skus.some(item=>item.id===state.preferredSku));
+  if (preferredOffer) offer.value=preferredOffer.offer;
   const sku=selectList("规格（SKU）",[]);
   function update(){sku.replaceChildren(); for(const v of available[offer.selectedIndex].skus)
     sku.add(new Option(v.name+" · "+v.id,v.id));}
   offer.onchange=update; update();
-  if (Array.from(sku.options).some(option => option.value === state.preferredSku)) {
-    sku.value = state.preferredSku;
-  }
+  if (preferredOffer) sku.value=state.preferredSku;
   button("确认 SKU 并让 AI 选图",()=>billed("将当前规格实拍和可用详情图提交给视觉模型选图，使用推理额度。继续吗？",
     "reason",()=>step("collect_recommend",{offer:offer.value,sku:sku.value})));
   button("手动选择实拍",()=>step("collect",{offer:offer.value,sku:sku.value}),true);
@@ -133,8 +135,8 @@ function assetsUI() {
   button("按默认规则自动生成",()=>{
     if(chosen.size<1||chosen.size>8) throw Error("请选择 1 至 8 张详情图。");
     checkConnection("image");
-    return billed("将所选 SKU 资料、实拍与图库分析提交给模型，自动选参考并逐张生成六张独立构图的图片，每张使用生图额度。继续吗？",
-      "reason",()=>step("auto_generate",{details:[...chosen]}));
+    return billed("将使用推理和生图额度，根据商品事实、所选详情图和 Ozon 版式绘制整套图片。继续吗？",
+      "reason",()=>step("auto_generate",{details:[...chosen],compositionVersion:1}));
   });
   button("分步分析与调整",()=>{
     if(chosen.size<1||chosen.size>8)throw Error("请选择 1 至 8 张详情图。");
@@ -164,8 +166,9 @@ function factsUI() {
     updateTitle();
     c.onchange=()=>{if(c.checked)keys.add(k);else keys.delete(k);updateTitle();};
     add("p",r.value,l); add("small","依据 "+r.sources.join(" / "),l);
+    for (const feature of r.visualFeatures || []) add("small",feature.name+" · "+feature.value+" · "+feature.source,l);
   }
-  button("采用勾选事实并从题包图库选参考",()=>billed("将本次选用的商品事实和题包图库的设计观察提交给推理模型，使用测试额度。继续吗？","reason",()=>step("references",{keys:[...keys]}))); back();
+  button("采用勾选事实并从题包图库选参考",()=>billed("将本次选用的商品事实和题包图库的设计观察提交给推理模型，使用测试额度。继续吗？","reason",()=>step("references",{keys:[...keys],compositionVersion:1}))); back();
 }
 function sourceLink(label, url, parent) {
   const source = link(label, url, parent);
@@ -183,6 +186,9 @@ function chosenReference(design, role, parent) {
   sourceLink(selected.name,selected.productUrl,parent);
   add("p",selected.observation,parent);
   add("p","采用理由 · "+selected.reason,parent);
+  const layout=design.layoutStyles?.[role];
+  if (layout) add("p","计划版式 · "+layoutNames[layout],parent);
+  if (selected.layoutNote) add("p",selected.layoutNote,parent);
   if(selected.replacementReason) sourceLink("题包原链接 · "+selected.originalName,selected.originalUrl,parent);
 }
 function referenceLibrary(parent) {
@@ -212,7 +218,7 @@ function referenceLibrary(parent) {
   };
 }
 function referenceUI() {
-  add("h2","Ozon 参考与生图规则");
+  add("h2","Ozon 样式参考");
   const reference = state.ozonReference;
   referenceLibrary(panel);
   if (!reference?.selections) {
@@ -220,31 +226,33 @@ function referenceUI() {
     back(); return;
   }
   const form = add("fieldset", null);
-  add("legend","本次商品的生图规则",form);
-  const rules = {}, layouts = {};
+  add("legend","各图位的版式与标题配色",form);
+  const styles = {}, layouts = {};
   for (const [role, name] of Object.entries(roleNames)) {
     if (!reference.selections[role]) continue;
     const group=add("fieldset",null,form); add("legend",name,group);
     chosenReference(reference,role,group);
-    const rule = add("textarea",null,add("label",name+"生图规则",group));
-    rule.value = reference?.rules?.[role] || "";
-    rule.maxLength = 1000;
-    rules[role] = rule;
+    const choices = (reference.selections[role].layouts || ["top"]).filter(layout=>layoutNames[layout]);
+    const style = selectList("Ozon 版式",choices.map(layout=>[layout,layoutNames[layout]]),group);
+    style.value = choices.includes(reference.layoutStyles?.[role]) ? reference.layoutStyles[role] :
+      choices.find(layout=>layout!=="top") || "top";
+    styles[role] = style;
     if (photoRoles.includes(role)) {
-      const tone = selectList(name+"画布",[["light","浅色"],["dark","深色"]],group);
+      const tone = selectList("标题底色",[["light","浅色"],["dark","深色"]],group);
       tone.value = reference?.photoLayouts?.[role] || (["selling_point","scene"].includes(role) ? "dark" : "light");
       layouts[role] = tone;
     }
   }
-  button("保存规则并生成俄语分镜",()=>billed("将核实事实和生图规则提交给推理模型，使用测试额度。继续吗？",
+  button("保存版式并生成俄语分镜",()=>billed("将核实事实和版式提交给推理模型，使用测试额度。继续吗？",
     "reason",()=>step("plan",{
       keys:state.factKeys,
-      designRules:Object.fromEntries(Object.entries(rules).map(([role,input])=>[role,input.value])),
+      designRules:reference.rules,
+      styleLayouts:Object.fromEntries(Object.entries(styles).map(([role,input])=>[role,input.value])),
       photoLayouts:Object.fromEntries(Object.entries(layouts).map(([role,input])=>[role,input.value]))
     })));
   back();
 }
-function photoControl(role, select, group) {
+function photoControl(role, select, group, initialCrop) {
   const preview = add("canvas", null, group);
   preview.setAttribute("aria-label", "生图参考区域预览");
   preview.style.maxWidth = "100%";
@@ -257,7 +265,7 @@ function photoControl(role, select, group) {
     input.type = "number"; input.min = "0"; input.max = "100";
     return input;
   });
-  let source, known;
+  let source;
   const bounds = () => edges.map(input => input.valueAsNumber);
   const paint = () => {
     if (!source?.naturalWidth) return;
@@ -265,15 +273,14 @@ function photoControl(role, select, group) {
     const values = bounds();
     const valid = values.every(v => Number.isInteger(v) && v >= 0 && v <= 100) &&
       values[2] - values[0] >= 5 && values[3] - values[1] >= 5;
-    const available = known || [[0,0,w,h]];
-    let regions = available;
+    let regions = [[0,0,w,h]];
     if (editor.open && valid) {
       const [left, top, right, bottom] = values.map((edge,i) => Math.floor(edge * (i % 2 ? h : w) / 100));
-      const intersections = available.map(([x0,y0,x1,y1]) => [
-        Math.max(left, x0), Math.max(top, y0), Math.min(right, x1), Math.min(bottom, y1)
-      ]).filter(([x0,y0,x1,y1]) => x1-x0 >= Math.max(1,Math.floor(w/20)) &&
-                                   y1-y0 >= Math.max(1,Math.floor(h/20)));
-      if (intersections.length) regions = intersections;
+      if (right > left && bottom > top) regions = [[left,top,right,bottom]];
+      const small=Math.min(right-left,bottom-top)<160;
+      hint.textContent="当前裁切 "+(right-left)+" × "+(bottom-top)+" 像素。"+(small?" 请检查放大后的清晰度。":"");
+    } else if (editor.open) {
+      hint.textContent="请输入有效的裁切边界。";
     }
     const thumbnails = regions.map(([x,y,right,bottom]) => {
       const width = right-x, height = bottom-y;
@@ -295,14 +302,13 @@ function photoControl(role, select, group) {
       source = null;
       return;
     }
-    known = role === "dimensions" ? null : state.photoRegions?.[select.value];
-    hint.textContent = known ? "边界只在已核验的实拍区域内生效。" :
-      "预览中如有供应商文案或标记，调整百分比边界，只保留实拍。";
+    hint.textContent = "调整百分比边界，只保留商品实拍区域。";
     const saved = state.photoCrops?.[role];
     const crop = saved?.field === select.value && saved.bounds.some((edge,i) => edge !== full[i]) ?
       saved.bounds : null;
-    edges.forEach((input,i) => { input.value = (crop || full)[i]; });
-    editor.open = Boolean(crop) || !known;
+    edges.forEach((input,i) => { input.value = (crop || initialCrop || full)[i]; });
+    initialCrop = undefined;
+    editor.open = true;
     source = new Image();
     source.onload = paint;
     source.src = select.value === state.skuField ? media("sku") : media("detail-"+select.value.match(/\d+/)[0]);
@@ -312,23 +318,47 @@ function photoControl(role, select, group) {
   select.onchange();
   return () => {
     const values = bounds();
-    return select.value && editor.open && values.some((edge,i) => edge !== full[i]) ? values : null;
+    return select.value && values.some((edge,i) => edge !== full[i]) ? values : null;
   };
 }
 function boardUI() {
-  add("h2","审核套图分镜"); add("p","默认使用建议文案与取材，需要时可展开调整。");
+  add("h2","审核套图分镜"); add("p","分镜决定每张图用哪些详情图、怎么构图，以及配什么俄语文案。可直接生成，也可先展开调整。");
   const editor=add("details",null);
   add("summary","查看或调整分镜与实拍",editor);
   editor.open=Boolean(state.revising);
   const controls={};
   for(const r of state.cards) {
-    const group=add("fieldset",null,editor); add("legend",roleNames[r.role],group);
+    const group=add("fieldset",null,editor); add("legend",cardName(r),group);
     const copy=add("textarea",null,add("label","俄语文案",group)); copy.value=r.copyRu;
+    const stylesBox=add("div",null,group);
+    add("small","逐行选择排版用途；徽章只能写已核实的简短事实。",group);
+    let styleInputs=[];
+    const drawCopyStyles=()=>{
+      const previous=styleInputs.map(input=>input.value);
+      stylesBox.replaceChildren(); styleInputs=[];
+      copy.value.split(/\r?\n/).forEach((line,index)=>{
+        const select=selectList(`第 ${index+1} 行版式`,copyStyleOptions,stylesBox);
+        const suggested=r.copyStyles?.[index] ||
+          (r.role==="dimensions" && /\d+(?:[.,]\d+)?\s*[×xх]\s*\d.*(?:см|мм|м)\b/i.test(line)
+            ? "dimension" : index===0 ? "headline" : "body");
+        const style=previous[index] || suggested;
+        select.value=copyStyleOptions.some(([value])=>value===style) ? style : "body";
+        styleInputs.push(select);
+      });
+    };
+    copy.addEventListener("input",drawCopyStyles);
+    drawCopyStyles();
     const comp=add("textarea",null,add("label","构图说明",group)); comp.value=r.compositionZh;
     add("small","依据 "+r.sourceFields.join(" / "),group);
     chosenReference(state.ozonReference,r.role,group);
-    const rule = state.ozonReference?.rules?.[r.role];
-    if (rule) add("p",rule,group);
+    if (state.compositionVersion) {
+      for (const item of state.materialWarnings?.[r.role] || []) {
+        add("p",item.message+(item.role ? " "+roleNames[item.role]+"。" : ""),group);
+      }
+      const settings=compositionControl(r,group);
+      controls[r.role]=()=>({copy:copy.value,copyStyles:styleInputs.map(input=>input.value),composition:comp.value,...settings()});
+      continue;
+    }
     let p=null, crop=()=>null;
     if(r.role === "dimensions"){
       add("p","选择能看清完整测量部位的同款实拍，或按核准数值绘制尺寸示意图。",group);
@@ -345,16 +375,19 @@ function boardUI() {
         crop=photoControl(r.role,p,group);
       }else add("p","本项缺少已核实的实拍，请返回选材。",group);
     }
-    controls[r.role]=()=>({copy:copy.value,composition:comp.value,photo:p?.value,crop:crop()});
+    controls[r.role]=()=>({copy:copy.value,copyStyles:styleInputs.map(input=>input.value),
+      composition:comp.value,photo:p?.value,crop:crop()});
   }
-  button("按分镜生成整套图片",()=>billed(`将按分镜分别生成 ${state.cards.length} 张图，每张使用生图额度。继续吗？`,"image",
-    ()=>step("confirm_generate",{cards:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v()]))}))); back();
+  button("按分镜生成整套图片",()=>{
+    const cards=Object.fromEntries(Object.entries(controls).map(([key,value])=>[key,value()]));
+    return billed("将按分镜和所选实拍整合绘制商品图，使用生图额度。继续吗？","image",
+      ()=>step("confirm_generate",{cards}));
+  }); back();
 }
 function plannedUI() {
   add("h2","按分镜逐图生成");
-  add("p",state.cards.map(row=>roleNames[row.role]).join("、"));
-  button("生成整套图片",()=>billed(`将分别生成 ${state.cards.length} 张图，每张使用生图额度。继续吗？`,
-    "image",()=>step("generate"))); back();
+  add("p",state.cards.map(cardName).join("、"));
+  button("生成整套图片",()=>billed("将使用生图额度。继续吗？","image",()=>step("generate"))); back();
 }
 function generationUI() {
   const complete=Object.keys(state.cardDigests || {}).length;
@@ -382,8 +415,9 @@ function doneUI(){
   const dl=link("下载整套 ZIP",artifact("suite.zip")); dl.download="商品套图.zip"; dl.className="button primary";
   button("返回调整分镜",()=>step("revise"),true);
   const grid=add("div",null); grid.className="gallery";
-  for (const {file,role} of state.suiteCards) {
-    const box=add("article",null,grid); photo(artifact(file),roleNames[role],box);
+  for (const card of state.suiteCards) {
+    const {file,role}=card;
+    const box=add("article",null,grid); photo(artifact(file),cardName(card),box);
     link("下载 PNG",artifact(file),box).download=file;
     if(state.ozonReference?.selections?.[role]) {
       const compare=add("details",null,box); add("summary","对照所选参考图",compare);
@@ -391,38 +425,60 @@ function doneUI(){
     }
   }
 }
-const aiActions = new Set(["recommend","analyze","references","plan","generate","retry_cards"]);
-const mixedAiActions = new Set(["collect_recommend","confirm_generate","auto_generate"]);
+const aiActions = new Set(["recommend","analyze","references","plan","inspect_card","image_request"]);
+const mixedAiActions = new Set(["collect_recommend","confirm_generate","auto_generate","generate","retry_cards"]);
 function traceBadge(item, label) {
   item.append(node("span", label, "trace-badge"));
 }
-let traceRequest = 0;
-async function loadTrace(){
+const tracePanel = $("trace");
+let tracePoll, traceRequest = 0, traceTask, traceContents;
+function stopTrace() {
+  clearTimeout(tracePoll);
+  ++traceRequest;
+}
+async function loadTrace() {
+  stopTrace();
   const id = state?.id;
-  if (!id || !$("trace").open) return;
-  const request = ++traceRequest;
+  if (!id || !tracePanel.open) return;
+  const request = traceRequest;
+  const isCurrent = () => state?.id === id && tracePanel.open && request === traceRequest;
   const list = $("trace-list");
+  const status = $("trace-status");
+  let refreshInterval = 1000;
   try {
-    const rows = await api(media("trace"));
-    if (state?.id !== id || request !== traceRequest) return;
+    const snapshot = await api(media("trace?live=1"));
+    if (!isCurrent()) return;
+    if (status.textContent) status.textContent = "";
+    const contents = JSON.stringify(snapshot);
+    if (contents === traceContents) return;
+    const expanded = new Set([...list.children].filter(section => section.open)
+      .map(section => section.firstElementChild.textContent));
     list.replaceChildren();
-    const history = state.history || [];
+    const {history, rows} = snapshot;
     if (history.length) {
       const actions = {import:"导入商品",collect:"选择 SKU 与实拍",collect_recommend:"采集与 AI 选图",
         recommend:"AI 选图",analyze:"分析事实",references:"选择参考",plan:"生成分镜",back:"返回调整",
         confirm:"确认分镜",confirm_generate:"确认分镜并生图",auto_generate:"自动生成",
-        generate:"生成套图",recover:"继续查询",retry_cards:"重试失败图",revise:"重新调整成图"};
-      const statuses = {started:"开始",completed:"完成",pending:"等待结果",failed:"失败"};
+        generate:"生成套图",recover:"继续查询",retry_cards:"重试失败图",revise:"重新调整成图",
+        compose_card:"本地合成",review_card:"人工复核",publish_cards:"打包套图",inspect_card:"视觉复核",
+        retry_review:"重做单图",reopen_review:"重新进入成图复核",image_request:"生图请求",image_lookup:"查询原生图请求"};
+      const statuses = {started:"开始",completed:"完成",pending:"等待结果",failed:"失败",passed:"通过",issue:"有问题"};
       const details = add("details",null,list);
       add("summary","操作时间线",details);
+      details.open = expanded.has("操作时间线");
       const timeline = add("ol",null,details);
       for (const event of history) {
         const item = add("li",null,timeline);
-        if (aiActions.has(event.action)) traceBadge(item,"AI 操作");
-        if (mixedAiActions.has(event.action)) traceBadge(item,"含 AI 操作");
+        if (event.ai ?? aiActions.has(event.action)) traceBadge(item,"AI 操作");
+        if (event.ai == null && mixedAiActions.has(event.action)) traceBadge(item,"含 AI 操作");
         if (event.action === "recover") traceBadge(item,"跟进 AI 生图");
         item.append(new Date(event.at).toLocaleString()+" · "+(actions[event.action] || event.action)
-          +" · "+(statuses[event.status] || event.status)+(event.message ? " · "+event.message : ""));
+          +" · "+(statuses[event.status] || event.status)+(event.card ? " · "+(roleNames[event.card] || event.card) : "")
+          +(event.attempt ? " · 第 "+event.attempt+" 次" : "")
+          +(event.error ? " · "+[event.error.stage,event.error.errorClass,event.error.httpStatus,event.error.requestId,event.error.code].filter(Boolean).join(" / ") : "")
+          +(event.service ? " · "+[event.service.httpStatus,event.service.requestId,event.service.errorCode,event.service.errorClass].filter(Boolean).join(" / ") : "")
+          +(event.serviceState ? " · "+event.serviceState : "")
+          +(event.message ? " · "+event.message : ""));
       }
     }
     const groups = new Map();
@@ -430,6 +486,7 @@ async function loadTrace(){
       if (!groups.has(row.group)) {
         const section = add("details",null,list);
         add("summary",row.group,section);
+        section.open = expanded.has(row.group);
         groups.set(row.group,add("ul",null,section));
       }
       const li = add("li",null,groups.get(row.group));
@@ -439,16 +496,23 @@ async function loadTrace(){
       if (row.format === "zip") a.download="商品套图.zip";
       add("small"," · "+new Date(row.updated*1000).toLocaleString(),li);
     }
-    if (!rows.length) add("p","当前任务尚无记录。",list);
+    if (!rows.length && !history.length) add("p","当前任务尚无记录。",list);
+    traceContents = contents;
   } catch (e) {
-    if (state?.id === id && request === traceRequest) list.textContent=e.message;
+    if (!isCurrent()) return;
+    const message = e instanceof WorkbenchUpdated ? e.message : e.message+" 正在重新连接。";
+    if (status.textContent !== message) status.textContent = message;
+    refreshInterval = e instanceof WorkbenchUpdated ? 0 : 2200;
+  } finally {
+    if (isCurrent() && refreshInterval) tracePoll = setTimeout(loadTrace, refreshInterval);
   }
 }
-$("trace").ontoggle=loadTrace;
+tracePanel.ontoggle=loadTrace;
 $("reload-trace").onclick=loadTrace;
-let traceTask;
 function processingMessage(task) {
   const action = task.activeAction;
+  if (task.currentCard === "定位商品尺寸线") return "AI 正在定位商品尺寸线";
+  if (action === "inspect_card") return "AI 正在核对成图";
   if (action === "translate") return "AI 正在翻译分镜的构图说明";
   if (action === "recover") return "正在查询 AI 生图结果";
   if (task.phase === "pending" && task.currentCard === "打包套图") return "正在打包套图";
@@ -474,10 +538,14 @@ function processingMessage(task) {
 }
 
 function draw(){
-  const trace = $("trace");
-  trace.hidden = !state;
+  tracePanel.hidden = !state;
   if (traceTask !== state?.id) {
-    traceTask=state?.id; trace.open=false; $("trace-list").replaceChildren();
+    stopTrace();
+    traceTask = state?.id;
+    traceContents = undefined;
+    tracePanel.open = false;
+    $("trace-list").replaceChildren();
+    $("trace-status").textContent = "";
   }
   clearTimeout(poll); panel.replaceChildren(); const phase=state?.phase||"import";
   $("steps").replaceChildren(...phases.map(([name,items])=>{const n=node("span",name); if(items.includes(phase))n.setAttribute("aria-current","step");return n;}));
@@ -514,7 +582,7 @@ $("settings-form").onsubmit=e=>{e.preventDefault(); run(async()=>{
   await api("/configuration",Object.fromEntries(new FormData(e.target))); e.target.reset(); await config(); msg("本次工作台设置已应用。");
 });};
 (async()=>{
-  try{await config(); const id=location.hash.slice(1);
+  try{[sampleProducts] = await Promise.all([api("/sample-products"),config()]); const id=location.hash.slice(1);
     if(/^[0-9a-f]{32}$/.test(id)){adopt(await api("/flow/"+id+"/state"));return;}
     draw();
   }catch(e){draw();msg(e.message);}

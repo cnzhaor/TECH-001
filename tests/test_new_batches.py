@@ -72,6 +72,18 @@ class BatchRegression(unittest.TestCase):
         with self.assertRaises(ValueError):
             analysis.validate_plan(rows, {"pack_quantity": {}})
 
+    def test_copy_styles_are_typed_and_match_text_lines(self):
+        dimensions = {"role": "dimensions", "copyRu": "37 × 24 см"}
+        self.assertEqual(analysis.validate_copy_styles(dimensions), ["dimension"])
+        self.assertEqual(analysis.default_copy_styles("product", "Название\nОписание"),
+                         ["headline", "body"])
+        self.assertEqual(analysis.default_copy_styles("dimensions", "Размер\n37 × 24 см"),
+                         ["headline", "dimension"])
+        with self.assertRaisesRegex(ValueError, "尺寸数值"):
+            analysis.validate_copy_styles(dimensions | {"copyStyles": ["headline"]})
+        with self.assertRaisesRegex(ValueError, "逐行选择"):
+            analysis.validate_copy_styles(dimensions | {"copyStyles": ["badge", "body"]})
+
     def test_size_copy_uses_reviewed_values_and_units(self):
         facts = {"product_dimensions": {"value": "本体12.5×30cm"}}
         row = {"role": "dimensions", "factKeys": ["product_dimensions"]}

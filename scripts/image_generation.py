@@ -20,6 +20,13 @@ LIMIT = 32 * 1024 * 1024
 opener = build_opener(NoRedirect())
 
 
+class CatalogUnavailable(ValueError):
+    def __init__(self, status, request_id):
+        super().__init__("public_catalog_unavailable")
+        self.code = status
+        self.request_id = safe_id(request_id)
+
+
 def read(req, limit, timeout):
     try:
         resp = opener.open(req, timeout=timeout)
@@ -39,9 +46,9 @@ def image_parameters(config):
 
 def preflight(client, request):
     catalog_url = urljoin(client.base, "/api/v1/nerv-images/catalog/public")
-    status, _, raw = read(Request(catalog_url), LIMIT, 30)
+    status, headers, raw = read(Request(catalog_url), LIMIT, 30)
     if status != 200:
-        raise ValueError("public_catalog_unavailable")
+        raise CatalogUnavailable(status, headers.get("X-Request-Id"))
     catalog = json.loads(raw)["data"]
     tiers = (tier for offer in catalog["offers"]
              if offer["model"] == request["model"] and offer["available"] and offer["currency"] == "CNY"
@@ -114,6 +121,7 @@ def run(out, private, *, allow_create=False, payload=None, expected_ratio=(3, 4)
         if route == "requests":
             event["lookupMethod"] = "sha256"
         record_data["events"].append(event)
+        save_json(record, record_data)
         try:
             status, headers, raw = read(req, LIMIT, 180 if route == "generations" else 30)
             event.update(httpStatus=status, requestId=safe_id(headers.get("X-Request-Id")))
@@ -170,7 +178,6 @@ def run(out, private, *, allow_create=False, payload=None, expected_ratio=(3, 4)
         record_data["state"] = "awaiting_original_result"
         save_json(record, record_data)
     save_json(record, record_data)
-    print(json.dumps(record_data, ensure_ascii=False))
     return record_data["state"] == "delivered"
 
 
@@ -188,8 +195,10 @@ def request_lock(path):
 
 
 def submit_reference(payload, output, *, basename="visual"):
-    # Keep the private receipt location stable for previously submitted jobs.
-    private = Path(".local/image-api/6194052738830-reference") / sha(str(output.resolve()).encode())
+    root = Path(".local/image-api")
+    key = sha(str(output.resolve()).encode())
+    private = next((folder / key for folder in root.glob("*-reference") if (folder / key / "request.json").is_file()),
+                   root / "workbench" / key)
     private.mkdir(mode=0o700, parents=True, exist_ok=True)
     with request_lock(private / "run.lock"):
         record = output / "result.json"

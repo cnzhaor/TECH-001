@@ -13,4 +13,7 @@ __pycache__/
 /outputs/
 # Existing tracked sample inputs and Ozon library files support the workbench.
 /samples/
-/evidence/
+/evidence/*
+!/evidence/ozon-previews/
+/evidence/ozon-previews/*
+!/evidence/ozon-previews/*.jpg

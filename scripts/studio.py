@@ -1,15 +1,15 @@
 """Serve the local SKU generation and review workbench."""
 import argparse
+import errno
 import json
 import mimetypes
 import os
 import re
 import webbrowser
+from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import URLError
-from urllib.parse import urlsplit
-from urllib.request import urlopen
+from urllib.parse import parse_qs, urlsplit
 
 from .collect import sha
 from .nerv import api_base_url, read_env
@@ -17,11 +17,13 @@ from . import studio_flow as flow, studio_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 18763
-HOST = f"127.0.0.1:{PORT}"
+LAUNCH_PORTS = range(PORT, PORT + 5)
 WORKFLOW_HTML = (ROOT / "workbench/workflow.html").read_bytes()
 WORKFLOW_JS = (ROOT / "workbench/workflow.js").read_bytes()
+COMPOSITION_JS = (ROOT / "workbench/composition.js").read_bytes()
 BUILD_SOURCES = (*flow.RENDER_SOURCES, ROOT / "scripts/studio.py", ROOT / "workbench/style.css", ROOT / "workbench/workflow.html",
-                 ROOT / "workbench/workflow.js", ROOT / "scripts/ozon_library.py", flow.ozon_library.CATALOG)
+                 ROOT / "workbench/workflow.js", ROOT / "workbench/composition.js", flow.SAMPLE_CATALOG,
+                 ROOT / "scripts/ozon_library.py", flow.ozon_library.CATALOG)
 
 
 def workbench_build():
@@ -29,6 +31,7 @@ def workbench_build():
 
 
 BUILD = workbench_build()
+INSTANCE = {"build": BUILD, "project": sha(os.fsencode(ROOT))}
 
 
 def configuration():
@@ -48,7 +51,16 @@ def configuration():
     return result
 
 
+class StudioServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"
+    allow_reuse_port = False
+
+
 class Handler(BaseHTTPRequestHandler):
+    @property
+    def host(self):
+        return f"127.0.0.1:{self.server.server_port}"
+
     def send(self, code, data, mime="application/json"):
         self.send_response(code)
         self.send_header("Content-Type", mime)
@@ -78,18 +90,24 @@ class Handler(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self):
-        if self.headers.get("Host") != HOST:
+        if self.headers.get("Host") != self.host:
             return self.send_error(403)
-        route = urlsplit(self.path).path
+        url = urlsplit(self.path)
+        route = url.path
         if route == "/version":
-            return self.send(200, json.dumps({"build": BUILD}).encode())
+            return self.send(200, json.dumps(INSTANCE).encode())
         if route == "/configuration":
             return self.send(200, json.dumps(configuration()).encode())
+        if route == "/sample-products":
+            rows = [{"id": row["id"], "label": row["label"]} for row in flow.sample_products()]
+            return self.send(200, json.dumps(rows).encode())
         if route == "/":
             html = WORKFLOW_HTML.replace(b"__BUILD__", BUILD.encode("ascii"))
             return self.send(200, html, "text/html; charset=utf-8")
         if route == "/workflow.js":
             return self.send(200, WORKFLOW_JS, "text/javascript; charset=utf-8")
+        if route == "/composition.js":
+            return self.send(200, COMPOSITION_JS, "text/javascript; charset=utf-8")
         path = ROOT / "workbench/style.css" if route == "/style.css" else None
         preview = re.fullmatch(r"/ozon-previews/(\d+-\d+\.jpg)", route)
         if preview:
@@ -103,10 +121,24 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 d = flow.job(full[1])
+                if name in flow.ARTIFACT_FILES:
+                    versions = parse_qs(url.query, keep_blank_values=True).get("version")
+                    if versions is not None:
+                        if len(versions) != 1:
+                            return self.send_error(400)
+                        folder = flow.suite_by_version(d, versions[0])
+                        file = folder / name
+                        if not file.is_file() or not file.resolve().is_relative_to(folder.resolve()):
+                            return self.send_error(404)
+                        return self.send(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream")
                 if name == "trace" or name.startswith("record-"):
+                    live_trace = name == "trace" and url.query == "live=1"
+                    if live_trace:
+                        history = flow.read(d / "flow.json").get("history", [])
                     records = studio_trace.artifacts(d)
                     if name == "trace":
-                        return self.send(200, json.dumps([row for _, row in records.values()]).encode())
+                        rows = [row for _, row in records.values()]
+                        return self.send(200, json.dumps({"history": history, "rows": rows} if live_trace else rows).encode())
                     item = records.get(name.removeprefix("record-"))
                     if item is None:
                         return self.send_error(404)
@@ -128,12 +160,16 @@ class Handler(BaseHTTPRequestHandler):
                     else:
                         status["suiteVersion"] = suite.name
                         manifest = flow.read(suite / "suite-manifest.json")
-                        status["suiteCards"] = [{"file": card["file"], "role": card["role"]}
+                        status["suiteCards"] = [{"file": card["file"], "role": card["role"], "purpose": card.get("purpose")}
                                                 for card in manifest["cards"]]
                 if name == "state":
                     return self.send(200, json.dumps(status).encode())
                 if name == "sheet":
                     path = d / "analysis/source-sheet.jpg"
+                elif match := re.fullmatch(r"preview-([a-z_]+)", name):
+                    path = flow.preview_file(d, status, match[1])
+                elif match := re.fullmatch(r"preview-source-([a-z_]+)", name):
+                    return self.send(200, flow.preview_source(d, status, match[1]), "image/png")
                 elif name == "sku" or re.fullmatch(r"detail-\d+", name):
                     field = status["skuField"] if name == "sku" else f"detailImages[{int(name[7:])}]"
                     path = Path(flow.assets(status)[field]["file"])
@@ -144,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, path.read_bytes(), mimetypes.guess_type(str(path))[0] or "application/octet-stream")
 
     def do_POST(self):
-        if (self.headers.get("Host") != HOST or self.headers.get("Origin") != "http://" + HOST
+        if (self.headers.get("Host") != self.host or self.headers.get("Origin") != "http://" + self.host
                 or self.headers.get_content_type() != "application/json"):
             return self.send_error(403)
         if self.path in ("/import", "/import-sample", "/flow-action") and not self.current_workflow_page():
@@ -157,10 +193,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/import":
                 result = flow.create(raw)
             elif self.path == "/import-sample":
-                body = json.loads(raw)
-                if not isinstance(body, dict):
-                    raise ValueError("请求无效，请重新选择示例商品。")
-                result = flow.create_sample(body.get("sample", "dishcloth"))
+                result = flow.create_sample(json.loads(raw)["sample"])
             elif self.path == "/configuration":
                 body = json.loads(raw)
                 if not isinstance(body, dict):
@@ -186,30 +219,56 @@ class Handler(BaseHTTPRequestHandler):
         self.send(202, json.dumps(result).encode())
 
 
+def current_instance(port):
+    connection = HTTPConnection("127.0.0.1", port, timeout=1)
+    try:
+        connection.request("GET", "/version")
+        response = connection.getresponse()
+        return response.status == 200 and json.loads(response.read(1024)) == INSTANCE
+    except (OSError, HTTPException, ValueError, RecursionError):
+        return False
+    finally:
+        connection.close()
+
+
+def open_instance(port):
+    url = f"http://127.0.0.1:{port}/"
+    print(f"正在使用已启动的工作台：{url}", flush=True)
+    webbrowser.open(url)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--open", action="store_true")
     args = parser.parse_args()
     os.chdir(ROOT)
-    try:
-        server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    except OSError:
-        if not args.open:
-            raise
-        try:
-            with urlopen("http://" + HOST + "/version", timeout=2) as response:
-                matches = json.load(response) == {"build": BUILD}
-        except (URLError, TimeoutError, ValueError):
-            matches = False
-        if not matches:
-            parser.exit(1, f"端口 {PORT} 上的工作台版本与当前文件不同，或端口被占用。"
-                           "请关闭之前的启动窗口，然后重新打开工作台。\n")
-        webbrowser.open("http://" + HOST)
-        return
+    ports = LAUNCH_PORTS if args.open else (PORT,)
     if args.open:
-        webbrowser.open("http://" + HOST)
-    with server:
-        server.serve_forever()
+        # A fallback may still be running after the preferred port becomes free.
+        for port in ports:
+            if current_instance(port):
+                open_instance(port)
+                return
+    for port in ports:
+        try:
+            server = StudioServer(("127.0.0.1", port), Handler)
+        except OSError as exc:
+            occupied = exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10013
+            if not args.open or not occupied:
+                raise
+            # Another double-click may have started the server since the probe.
+            if current_instance(port):
+                open_instance(port)
+                return
+            continue
+        with server:
+            url = f"http://127.0.0.1:{port}/"
+            print(f"工作台已启动：{url}  使用期间请保持此窗口打开。", flush=True)
+            if args.open:
+                webbrowser.open(url)
+            server.serve_forever()
+        return
+    parser.exit(1, f"本机端口 {ports[0]} 至 {ports[-1]} 均被占用。请释放其中一个端口后重新打开工作台。\n")
 
 
 if __name__ == "__main__":
