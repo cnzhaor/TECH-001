@@ -319,6 +319,7 @@ function boardUI() {
   add("h2","审核套图分镜"); add("p","默认使用建议文案与取材，需要时可展开调整。");
   const editor=add("details",null);
   add("summary","查看或调整分镜与实拍",editor);
+  editor.open=Boolean(state.revising);
   const controls={};
   for(const r of state.cards) {
     const group=add("fieldset",null,editor); add("legend",roleNames[r.role],group);
@@ -377,6 +378,7 @@ function doneUI(){
   }
   const artifact = file => media(file) + "?version=" + state.suiteVersion;
   const dl=link("下载整套 ZIP",artifact("suite.zip")); dl.download="商品套图.zip"; dl.className="button primary";
+  button("返回调整分镜",()=>step("revise"),true);
   const grid=add("div",null); grid.className="gallery";
   for (const {file,role} of state.suiteCards) {
     const box=add("article",null,grid); photo(artifact(file),roleNames[role],box);
@@ -387,7 +389,58 @@ function doneUI(){
     }
   }
 }
+let traceRequest = 0;
+async function loadTrace(){
+  const id = state?.id;
+  if (!id || !$("trace").open) return;
+  const request = ++traceRequest;
+  const list = $("trace-list");
+  try {
+    const rows = await api(media("trace"));
+    if (state?.id !== id || request !== traceRequest) return;
+    list.replaceChildren();
+    const history = state.history || [];
+    if (history.length) {
+      const actions = {import:"导入商品",collect:"选择 SKU 与实拍",collect_recommend:"采集与 AI 选图",
+        recommend:"AI 选图",analyze:"分析事实",references:"选择参考",plan:"生成分镜",back:"返回调整",
+        confirm:"确认分镜",confirm_generate:"确认分镜并生图",auto_generate:"自动生成",
+        generate:"生成套图",recover:"继续查询",retry_cards:"重试失败图",revise:"重新调整成图"};
+      const statuses = {started:"开始",completed:"完成",pending:"等待结果",failed:"失败"};
+      const details = add("details",null,list);
+      add("summary","操作时间线",details);
+      const timeline = add("ol",null,details);
+      for (const event of history) {
+        add("li",new Date(event.at).toLocaleString()+" · "+(actions[event.action] || event.action)
+          +" · "+(statuses[event.status] || event.status)+(event.message ? " · "+event.message : ""),timeline);
+      }
+    }
+    const groups = new Map();
+    for (const row of rows) {
+      if (!groups.has(row.group)) {
+        const section = add("details",null,list);
+        add("summary",row.group,section);
+        groups.set(row.group,add("ul",null,section));
+      }
+      const li = add("li",null,groups.get(row.group));
+      const a = link(row.title,media(row.file),li);
+      a.target="_blank"; a.rel="noopener";
+      if (row.format === "zip") a.download="商品套图.zip";
+      add("small"," · "+new Date(row.updated*1000).toLocaleString(),li);
+    }
+    if (!rows.length) add("p","当前任务尚无记录。",list);
+  } catch (e) {
+    if (state?.id === id && request === traceRequest) list.textContent=e.message;
+  }
+}
+$("trace").ontoggle=loadTrace;
+$("reload-trace").onclick=loadTrace;
+let traceTask;
 function draw(){
+  const trace = $("trace");
+  trace.hidden = !state;
+  if (traceTask !== state?.id) {
+    traceTask=state?.id; trace.open=false; $("trace-list").replaceChildren();
+  }
   clearTimeout(poll); panel.replaceChildren(); const phase=state?.phase||"import";
   $("steps").replaceChildren(...phases.map(([name,items])=>{const n=node("span",name); if(items.includes(phase))n.setAttribute("aria-current","step");return n;}));
   panel.setAttribute("aria-busy",String(!!state?.busy));

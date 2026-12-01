@@ -170,7 +170,9 @@ def submit(config, model, plan, raw, output, mode, recover_503=False):
         record = {"state": "submitting", "model": model, "mode": mode, "fingerprint": fingerprint}
         # Claim once with exclusive creation before making the billable call.
         if record_path.exists():
-            record_path.replace(output / f"image-request-previous-{secrets.token_hex(4)}.json")
+            history = output / "history"
+            history.mkdir(exist_ok=True)
+            record_path.replace(history / f"image-request-previous-{secrets.token_hex(4)}.json")
         with record_path.open("x", encoding="utf-8") as handle:
             json.dump(record, handle, ensure_ascii=False)
     try:

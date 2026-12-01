@@ -309,6 +309,44 @@ class StudioFlowTests(unittest.TestCase):
                         expected = visual.resize((1080, 1440), Image.Resampling.LANCZOS)
                         self.assertIsNone(ImageChops.difference(final, expected).getbbox())
 
+            # Reopen a completed job and submit a new batch while keeping the first export accessible.
+            old_zip = (first_suite / "suite.zip").read_bytes()
+            old_batch = state["cardBatch"]
+            revised = flow.step(d, "revise", {"revision": state["revision"]})
+            self.assertEqual(revised["phase"], "board")
+            self.assertNotIn("cardBatch", revised)
+            self.assertEqual(revised["history"][-1]["action"], "revise")
+            records = studio.studio_trace.artifacts(d)
+            old_record = next(row for file, row in records.values() if file == first_suite / "suite.zip")
+            self.assertEqual(flow.read(first_suite / "storyboard.json")["cards"], state["cards"])
+            edits["hero"]["copy"] = "Салфетка для кухни"
+            with (patch.object(analysis, "client_from"), patch.object(analysis, "model_from")):
+                revised.update(flow.confirm(d, revised, {"cards": edits}))
+            def regenerated(payload, folder, *, basename):
+                original = d / "card-generations" / old_batch / folder.name
+                if folder.name == "detail-0":
+                    original = original.with_name("detail-1")
+                report = flow.read(original / "result.json")
+                folder.mkdir(parents=True)
+                shutil.copyfile(original / report["file"], folder / report["file"])
+                save_json(folder / "result.json", report | {"request": payload})
+                return True
+            with (patch.object(flow, "submit_reference", side_effect=regenerated),
+                  patch.object(analysis, "ask", return_value=translated),
+                  patch.object(flow.card_generation, "read_env", return_value={"IMAGE_MODEL": "card-model"})):
+                revised.update(flow.generate(d, revised, {}))
+            self.assertEqual(revised["phase"], "done")
+            self.assertNotEqual(revised["cardBatch"], old_batch)
+            new_plan = flow.read(d / "card-generations" / revised["cardBatch"] / "requests.json")
+            self.assertIn(edits["hero"]["copy"], new_plan["cards"]["hero"]["payload"]["prompt"])
+            handler.path = f"/flow/{state['id']}/trace"
+            with patch.object(handler, "send") as send:
+                handler.do_GET()
+                self.assertIn(old_record, json.loads(send.call_args.args[1]))
+                handler.path = f"/flow/{state['id']}/" + old_record["file"]
+                handler.do_GET()
+                self.assertEqual(send.call_args.args[1], old_zip)
+
     def test_manual_crop_only_narrows_reviewed_photo_regions(self):
         digest = "1c9b203ddc15d99dc3611e071c7227d7adc14314c8bb06ea230ac156bfdd7cbe"
         self.assertEqual(flow.layout.photo_regions(digest, (790, 1474), [0, 35, 100, 100]),

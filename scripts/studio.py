@@ -19,7 +19,7 @@ from .final_suite import render_run
 from .hero import DEFAULT_FACTS, reference
 from .nerv import api_base_url, read_env
 from .reference_hero import PILOT, generate_reference
-from . import studio_flow as flow
+from . import studio_flow as flow, studio_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 JOBS = Path(".local/runs/studio")
@@ -33,7 +33,7 @@ active = None
 
 WORKFLOW_HTML = (ROOT / "demo/workflow.html").read_bytes()
 WORKFLOW_JS = (ROOT / "demo/workflow.js").read_bytes()
-BUILD_SOURCES = (*flow.RENDER_SOURCES, ROOT / "scripts/studio.py", ROOT / "demo/workflow.html",
+BUILD_SOURCES = (*flow.RENDER_SOURCES, ROOT / "scripts/studio.py", ROOT / "scripts/studio_trace.py", ROOT / "demo/workflow.html",
                  ROOT / "demo/workflow.js", ROOT / "scripts/ozon_library.py", flow.ozon_library.CATALOG)
 
 
@@ -226,10 +226,20 @@ class Handler(BaseHTTPRequestHandler):
         full = re.fullmatch(r"/flow/([0-9a-f]{32})/([\w.\-]+)", route)
         if full:
             name = full[2]
-            if name == "state" and not self.current_workflow_page():
+            if name in ("trace", "state") and not self.current_workflow_page():
                 return
             try:
                 d = flow.job(full[1])
+                if name == "trace" or name.startswith("record-"):
+                    records = studio_trace.artifacts(d)
+                    if name == "trace":
+                        return self.send(200, json.dumps([row for _, row in records.values()]).encode())
+                    item = records.get(name.removeprefix("record-"))
+                    if item is None:
+                        return self.send_error(404)
+                    file = item[0]
+                    mime = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+                    return self.send(200, file.read_bytes(), mime)
                 status = flow.snapshot(d)
                 if status["phase"] == "done" and (name == "state" or name in flow.ARTIFACT_FILES):
                     if name != "state" and not self.current_backend():

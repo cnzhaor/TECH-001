@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from . import card_generation, collect, ozon_library, product_analysis as analysis
+from . import card_generation, collect, ozon_library, studio_trace, product_analysis as analysis
 from .collect import atomic, save_json, sha
 from .hero import font_path
 from . import listing_layout as layout
@@ -59,6 +59,7 @@ def create(raw, preferred_sku=None):
     d = ROOT / uuid.uuid4().hex
     atomic(d / "export.json", raw)
     state = {"id": d.name, "phase": "select", "revision": 0, "products": choices}
+    studio_trace.log_action(state, "import", "completed")
     if preferred_sku:
         state["preferredSku"] = preferred_sku
     save_json(d / "flow.json", state)
@@ -455,6 +456,15 @@ def step(d, action, body):
         s = snapshot(d)
         if d.name in running or s["revision"] != body.get("revision"):
             raise ValueError("任务已更新，请刷新当前步骤。")
+        if action == "revise" and s["phase"] == "done":
+            suite = ensure_suite(d, s)
+            atomic(suite / "storyboard.json", (d / "analysis/storyboard.json").read_bytes())
+            for key in ("cardBatch", "cardDigests", "cardAttempts", "currentCard", "failedCard"):
+                s.pop(key, None)
+            s.update(phase="board", revising=True, revision=s["revision"] + 1, busy=False, message="")
+            studio_trace.log_action(s, action, "completed")
+            save_json(d / "flow.json", s)
+            return snapshot(d)
         if action == "back" and s["phase"] in ("facts", "references", "board", "planned", "failed", "pending"):
             target = {"facts": "assets", "references": "facts", "board": "facts", "planned": "board", "failed": "board", "pending": "board"}[s["phase"]]
             if s["phase"] == "board" and s.get("ozonReference"):
@@ -466,6 +476,7 @@ def step(d, action, body):
                      generationDir="generation-"+uuid.uuid4().hex)
             if target in ("facts", "references"):
                 (d / "analysis/storyboard-review.json").unlink(missing_ok=True)
+            studio_trace.log_action(s, action, "completed")
             save_json(d / "flow.json", s)
             return snapshot(d)
         if action == "plan":
@@ -475,6 +486,7 @@ def step(d, action, body):
         if expected != s["phase"]:
             raise ValueError("请按当前步骤操作。")
         s.update(busy=True, activeAction=action, revision=s["revision"]+1, message="")
+        studio_trace.log_action(s, action, "started")
         running.add(d.name)
         save_json(d / "flow.json", s)
         threading.Thread(target=work, args=(d, dict(s), action, body), daemon=True).start()
@@ -500,6 +512,8 @@ def automatic_draft(d, s, body):
 
 
 def work(d, s, action, body):
+    requested = action
+    outcome = "completed"
     try:
         if action == "collect_recommend":
             s.update(materialize(d, s, body), activeAction="recommend")
@@ -520,9 +534,13 @@ def work(d, s, action, body):
             action = "generate"
         s.update(OPS[action](d, s, body))
     except Exception as exc:
+        outcome = "failed"
         s["message"] = str(exc)[:400] if isinstance(exc, ValueError) else "当前步骤失败，请检查素材、模型配置与网络后重试。"
     finally:
         with guard:
+            if outcome == "completed" and s["phase"] in ("pending", "failed"):
+                outcome = s["phase"]
+            studio_trace.log_action(s, requested, outcome)
             s.pop("activeAction", None)
             s.update(busy=False, revision=s["revision"]+1)
             save_json(d / "flow.json", s)

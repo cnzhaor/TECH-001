@@ -12,3 +12,5 @@ outputs/**/image-request.lock
 
 /.local/image-api/
 /.local/runs/
+
+/.vscode/
